@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   static_analysis:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - name: Prepare environment
@@ -35,7 +35,7 @@ jobs:
         run: ./gradlew ktlintCheck detekt --stacktrace
 
   build_android:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     env:
       NOTES_STORE_PASSWORD: '${{ secrets.NOTES_STORE_PASSWORD }}'
       NOTES_KEY_PASSWORD: '${{ secrets.NOTES_KEY_PASSWORD }}'
@@ -55,14 +55,20 @@ jobs:
         run: ./gradlew assembleProdRelease --stacktrace
 
   build_server:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      - name: Setup Java JDK
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'gradle'
       - name: Build server
         run: ./gradlew :server:build --stacktrace
 
   unit_tests:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     env:
       NOTES_STORE_PASSWORD: '${{ secrets.NOTES_STORE_PASSWORD }}'
       NOTES_KEY_PASSWORD: '${{ secrets.NOTES_KEY_PASSWORD }}'
