@@ -66,6 +66,8 @@ build output.
   whitespace. YAML uses two-space indentation.
 - Kotlin permits trailing commas in declarations and call sites. Preserve the repository's ktlint exceptions rather
   than overriding them locally.
+- Name platform-specific counterparts of shared Kotlin files `<Name>.<platform>.kt`, for example `Toast.android.kt` and
+  `Toast.ios.kt` for `Toast.kt`. Do not embed the platform in the base name (`ToastAndroid.kt`).
 - Keep changes focused and place code according to existing package and source-set boundaries.
 - Do not edit Gradle output, generated Compose resources, or SQLDelight-generated sources. Change the source Kotlin,
   resources, or `.sq`/`.sqm` files instead.

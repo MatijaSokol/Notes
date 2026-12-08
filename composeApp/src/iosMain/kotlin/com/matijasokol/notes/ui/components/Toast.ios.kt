@@ -15,9 +15,9 @@ import platform.UIKit.UIView
 import platform.UIKit.UIViewAnimationOptionCurveEaseOut
 
 @OptIn(ExperimentalForeignApi::class)
-class ToastIos : Toast {
+actual class Toast {
 
-    override fun show(message: String, duration: ToastDuration) {
+    actual fun show(message: String, duration: ToastDuration) {
         val animationDuration = when (duration) {
             SHORT -> 6.0
             LONG -> 10.0

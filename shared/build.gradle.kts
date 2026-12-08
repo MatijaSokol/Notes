@@ -15,6 +15,7 @@ kotlin {
                 "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
                 "-opt-in=kotlin.uuid.ExperimentalUuidApi",
                 "-opt-in=kotlin.time.ExperimentalTime",
+                "-Xexpect-actual-classes",
             ),
         )
     }
