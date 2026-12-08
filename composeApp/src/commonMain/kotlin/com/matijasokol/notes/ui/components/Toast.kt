@@ -1,6 +1,7 @@
 package com.matijasokol.notes.ui.components
 
-interface Toast {
+expect class Toast {
+
     fun show(message: String, duration: ToastDuration = ToastDuration.SHORT)
 }
 

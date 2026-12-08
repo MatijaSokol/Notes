@@ -4,9 +4,9 @@ import android.content.Context
 import com.matijasokol.notes.ui.components.ToastDuration.LONG
 import com.matijasokol.notes.ui.components.ToastDuration.SHORT
 
-class ToastAndroid(private val context: Context) : Toast {
+actual class Toast(private val context: Context) {
 
-    override fun show(message: String, duration: ToastDuration) {
+    actual fun show(message: String, duration: ToastDuration) {
         android.widget.Toast.makeText(
             context,
             message,
