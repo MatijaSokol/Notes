@@ -19,9 +19,9 @@ kotlinxCollections = "0.5.2"
 kotlinxDatetime = "0.8.0"
 
 # Compose
-composeMultiplatform = "1.12.0"
-composeMaterial3 = "1.9.0"
-composeNavigation = "2.9.2"
+composeMultiplatform = "1.13.0"
+composeMaterial3 = "1.13.0"
+composeNavigation = "2.10.0"
 composeMaterialIcons = "1.7.3"
 
 # Shared
