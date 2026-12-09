@@ -34,6 +34,13 @@ Notes is in progress KMP application which targets are:
 - Client app could be run without server in offline mode, only login should be done online
   - Test credentials: `test@mail.com`/`test123`
 
+## Claude Code workflows
+- [Claude Code review](.github/workflows/claude-code-review.yml) reviews pull requests when they are opened or updated, following `AGENTS.md`
+- [Claude Code](.github/workflows/claude.yml) responds when `@claude` is mentioned in issues, PR comments or reviews
+- Both workflows need the `CLAUDE_CODE_OAUTH_TOKEN` repository secret (Settings → Secrets and variables → Actions)
+  and the [Claude GitHub App](https://github.com/apps/claude) installed on the repository
+- Fork and Dependabot pull requests are skipped, since they don't receive secrets
+
 ## Known issues
 - iOS - Incorrect splash icon size
 - iOS - Note update not working
