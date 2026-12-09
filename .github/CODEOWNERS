@@ -1,0 +1,6 @@
+# Review requests for dependency updates (Dependabot's `reviewers` option is deprecated in favor of CODEOWNERS).
+# Scoped to dependency files on purpose: a `*` rule would request review on every PR.
+/gradle/libs.versions.toml @MatijaSokol
+/gradle/wrapper/ @MatijaSokol
+/.github/workflows/ @MatijaSokol
+/.github/actions/ @MatijaSokol

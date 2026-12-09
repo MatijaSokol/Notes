@@ -11,20 +11,48 @@ updates:
       interval: "monthly"
       time: "09:00"
       timezone: "Europe/Zagreb"
+    cooldown:
+      default-days: 7
+      # Google Maven has no release dates for most versions, and Dependabot skips versions without a date.
+      exclude:
+        - "androidx.*"
+        - "com.android.*"
+        - "com.google.gms*"
     open-pull-requests-limit: 5
-    reviewers:
-      - "MatijaSokol"
     labels:
       - "dependencies"
+    groups:
+      # Compose Multiplatform artifacts, including JetBrains' navigation port, ship on one release train
+      # (some with their own version numbers), so update them in one PR.
+      compose-multiplatform:
+        patterns:
+          - "org.jetbrains.compose*"
+          - "org.jetbrains.androidx*"
+      # Ktor client, server, and Gradle plugin artifacts share one version, so update them in one PR.
+      ktor:
+        patterns:
+          - "io.ktor*"
+      # Koin artifacts share one version, so update them in one PR.
+      koin:
+        patterns:
+          - "io.insert-koin*"
+      # Kotlin plugins and the Compose compiler plugin share one version. KSP is versioned separately since 2.3,
+      # but it tracks Kotlin releases, so update it in the same PR.
+      # "org.jetbrains.kotlin*" would also match the separately released org.jetbrains.kotlinx libraries.
+      kotlin-toolchain:
+        patterns:
+          - "org.jetbrains.kotlin:*"
+          - "org.jetbrains.kotlin.*"
+          - "com.google.devtools.ksp*"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "monthly"
       time: "09:00"
       timezone: "Europe/Zagreb"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
-    reviewers:
-      - "MatijaSokol"
     labels:
       - "Github Actions"
       - "dependencies"
