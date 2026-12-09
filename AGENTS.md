@@ -28,21 +28,23 @@ when an implementation genuinely depends on that platform.
 
 ## Build And Validation
 
-Run the checks relevant to a change. Before submitting broad changes, mirror the complete CI validation:
+Run the checks relevant to a change. Before submitting broad changes, mirror the complete PR checks CI validation
+(`.github/workflows/pr_checks.yml`):
 
 ```sh
-./gradlew ktlintCheck detekt --stacktrace
+./gradlew ktlintCheck detekt --continue --stacktrace
 ./gradlew assembleProdRelease --stacktrace
 ./gradlew :server:build --stacktrace
-./gradlew composeApp:test --stacktrace
-./gradlew shared:test --stacktrace
-./gradlew server:test --stacktrace
+./gradlew composeApp:test shared:test server:test --continue --stacktrace
 ```
 
+- Every Gradle CI job (`pr_checks.yml` and `distribute_release_prod_apk_artifact.yml`) checks out the repository and
+  then uses the shared `.github/actions/setup-build` composite action (Temurin JDK 21 and Gradle setup).
 - `assembleProdRelease` builds the signed production Android release and therefore needs the release signing
-  environment variables described below.
-- `:server:build` includes server compilation and tests; the explicit module test commands match the CI workflow and
-  are useful for targeted validation.
+  environment variables described below. Only the Android build job receives them; the other PR checks use no
+  secrets.
+- `:server:build` includes server compilation and tests. For targeted validation, run the per-module test tasks
+  individually, for example `./gradlew shared:test --stacktrace`.
 - Run `./gradlew ktlintFormat` only when intentionally formatting Kotlin sources, then inspect its changes before
   keeping them.
 

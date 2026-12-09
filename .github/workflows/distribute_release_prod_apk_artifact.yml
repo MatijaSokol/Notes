@@ -3,6 +3,9 @@ name: Distribute release prod APK as artifact
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   distribute_release_build:
     runs-on: ubuntu-latest
@@ -12,17 +15,7 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
-      - name: Prepare environment
-        run: |
-          export GRADLE_USER_HOME=`pwd`/.gradle
-          chmod +x ./gradlew
-
-      - name: Setup Java JDK
-        uses: actions/setup-java@v5
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-          cache: 'gradle'
+      - uses: ./.github/actions/setup-build
 
       - name: Assemble
         run: ./gradlew assembleProdRelease --stacktrace
