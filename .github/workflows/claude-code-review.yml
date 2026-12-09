@@ -1,0 +1,44 @@
+name: Claude Code review
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  claude-review:
+    # Fork and Dependabot PRs don't receive secrets
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Review this pull request. Follow the rules in AGENTS.md: project structure and source-set
+            boundaries, style, generated-code restrictions, SQLDelight migrations, and secret handling.
+            Focus on correctness bugs, security issues (especially committed secrets), and violations of
+            AGENTS.md. Be concise and reference files and lines.
+
+            Use `gh pr view` and `gh pr diff` to read the PR, and post the review with `gh pr comment`.
+            Do not push commits, approve, or merge.
+          claude_args: |
+            --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
