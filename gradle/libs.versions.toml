@@ -11,10 +11,10 @@ coreLibraryDesugaring = "2.1.5"
 googleServices = "4.5.0"
 
 # Kotlin
-kotlin = "2.4.20"
+kotlin = "2.5.0"
 kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.11.0"
-ksp = "2.3.9"
+ksp = "2.3.15"
 kotlinxCollections = "0.5.2"
 kotlinxDatetime = "0.8.0"
 
