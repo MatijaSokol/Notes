@@ -1,5 +1,8 @@
 # Notes Development Guide
 
+This file is the single source of truth for project rules. `CLAUDE.md` only imports it so that Claude Code loads the
+same rules; add or change rules here, not in `CLAUDE.md`.
+
 ## Project Structure
 
 Notes is a Kotlin Multiplatform project targeting Android, iOS, and a JVM server. Gradle includes the
