@@ -5,6 +5,10 @@ ktor:
     deployment:
         port: 8888
 
+cors:
+    allowedHosts:
+        - "$NOTES_CORS_ALLOWED_HOSTS:"
+
 # local database configuration for testing
 database:
     connection: "jdbc:postgresql://localhost:5431/notes"

@@ -31,6 +31,8 @@ Notes is in progress KMP application which targets are:
   - Firebase credentials (retrieved from Firebase console) needs to be set up as environment variable `NOTES_FIREBASE_CREDENTIALS`
   - For client apps to communicate with server, `BASE_URL` should be configured correctly
     - For local server, `BASE_URL` should be in format `http://192.xxx.xxx.xx:[port]` (on macOS can be found via `ifconfig | grep 192`)
+  - Hosts allowed by CORS are listed under `cors.allowedHosts` in `server/src/main/resources/application.yaml` (none by default, only same-origin requests are allowed)
+    - Can be overridden with environment variable `NOTES_CORS_ALLOWED_HOSTS`, a comma-separated list of `[scheme://]host[:port]` values, e.g. `localhost:3000,https://notes.example.com` (both `http` and `https` are allowed when scheme is omitted)
 - Client app could be run without server in offline mode, only login should be done online
   - Test credentials: `test@mail.com`/`test123`
 
