@@ -60,6 +60,8 @@ Run the checks relevant to a change. Before submitting broad changes, mirror the
   `shared/src/clientMain/kotlin/com/matijasokol/notes/data/client/HttpClient.kt`; it is a source constant, not an
   environment variable.
 - Local server database defaults are in `server/src/main/resources/application.yaml`.
+- `NOTES_CORS_ALLOWED_HOSTS` optionally overrides the server's CORS hosts (`cors.allowedHosts` in the same file) with a
+  comma-separated list.
 
 Never commit credential values, populated local configuration, signing material, or machine-specific paths. Refer to
 secret names only and obtain values through the project's established secure channel. Do not print secrets in test or
