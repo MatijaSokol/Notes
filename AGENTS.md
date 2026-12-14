@@ -43,6 +43,8 @@ Run the checks relevant to a change. Before submitting broad changes, mirror the
 
 - Every Gradle CI job (`pr_checks.yml` and `distribute_release_prod_apk_artifact.yml`) checks out the repository and
   then uses the shared `.github/actions/setup-build` composite action (Temurin JDK 21 and Gradle setup).
+- The static-analysis and unit-test jobs in `pr_checks.yml` upload their reports as the `static-analysis-reports` (which
+  includes the console log) and `unit-test-reports` artifacts on every run, including failed ones.
 - `assembleProdRelease` builds the signed production Android release and therefore needs the release signing
   environment variables described below. Only the Android build job receives them; the other PR checks use no
   secrets.
