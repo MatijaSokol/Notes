@@ -31,10 +31,16 @@ Notes is in progress KMP application which targets are:
   - Firebase credentials (retrieved from Firebase console) needs to be set up as environment variable `NOTES_FIREBASE_CREDENTIALS`
   - For client apps to communicate with server, `BASE_URL` should be configured correctly
     - For local server, `BASE_URL` should be in format `http://192.xxx.xxx.xx:[port]` (on macOS can be found via `ifconfig | grep 192`)
+    - On Android, HTTP (cleartext) is allowed only in debug builds, so use a debug build with a local server; release builds require HTTPS
   - Hosts allowed by CORS are listed under `cors.allowedHosts` in `server/src/main/resources/application.yaml` (none by default, only same-origin requests are allowed)
     - Can be overridden with environment variable `NOTES_CORS_ALLOWED_HOSTS`, a comma-separated list of `[scheme://]host[:port]` values, e.g. `localhost:3000,https://notes.example.com` (both `http` and `https` are allowed when scheme is omitted)
 - Client app could be run without server in offline mode, only login should be done online
   - Test credentials: `test@mail.com`/`test123`
+
+## Inspecting network traffic
+Debug builds trust user-installed CA certificates, so HTTPS traffic can be inspected with Charles Proxy, Proxyman or
+mitmproxy. Install the proxy's root CA on the device or emulator, point its proxy setting at your machine, and run any
+debug variant. Release builds keep Android's default trust, so they fail TLS through a proxy.
 
 ## Claude Code workflows
 - [Claude Code review](.github/workflows/claude-code-review.yml) reviews pull requests when they are opened or updated, following `AGENTS.md`

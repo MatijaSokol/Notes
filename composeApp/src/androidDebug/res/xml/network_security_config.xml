@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Allow cleartext (HTTP) so the app can reach a local development server
+         (http://192.xxx.xxx.xx:[port]). Debug build type only. -->
+    <base-config cleartextTrafficPermitted="true" />
+    <debug-overrides>
+        <trust-anchors>
+            <!-- Trust user-added CAs so a local HTTPS proxy (Charles, Proxyman, mitmproxy)
+                 can inspect traffic. Debug build type only.
+                 debug-overrides adds these on top of the default system CAs. -->
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>
