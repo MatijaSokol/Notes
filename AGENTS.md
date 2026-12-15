@@ -32,7 +32,9 @@ when an implementation genuinely depends on that platform.
 
 ## Toolchain
 
-- Use JDK 21. CI uses Temurin 21, and project JVM targets and Android compile options target Java 21.
+- Use JDK 21. CI uses Temurin 21. The Java/JVM bytecode target of every module and of `build-logic` comes from the
+  `java` version in `gradle/libs.versions.toml` (read through `javaVersion`/`jvmTarget` in
+  `build-logic/convention/src/main/kotlin/VersionCatalogExt.kt`); change it there, never hardcode it in a module.
 - Use the checked-in Gradle wrapper (`./gradlew`) rather than a system Gradle installation.
 - Android builds require an installed Android SDK. iOS builds require macOS and Xcode.
 

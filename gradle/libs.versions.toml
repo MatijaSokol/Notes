@@ -1,4 +1,7 @@
 [versions]
+# Java/JVM bytecode target for Java and Kotlin in every module and in build-logic
+java = "21"
+
 # Android
 compileSdk = "37"
 minSdk = "24"
