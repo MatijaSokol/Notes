@@ -52,10 +52,11 @@ Run the checks relevant to a change. Before submitting broad changes, mirror the
 (`.github/workflows/pr_checks.yml`):
 
 ```sh
-./gradlew ktlintCheck detekt --continue --stacktrace
+./gradlew ktlintCheck detekt xmlFormatCheck --continue --stacktrace
 ./gradlew assembleProdRelease --stacktrace
 ./gradlew :server:build --stacktrace
-./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test --continue --stacktrace
+./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test :build-logic:convention:test \
+  --continue --stacktrace
 xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
   -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
 ```
@@ -78,11 +79,18 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   compilations and framework links, and in `server/build.gradle.kts` for `server`). Fix the cause. If that isn't
   possible yet, for example a deprecation from a Dependabot update, add `@Suppress("<WARNING_NAME>")` to the smallest
   declaration or expression with a comment saying why. Never suppress warnings for a whole module or source set.
-- `ktlintCheck`, `ktlintFormat` and `detekt` come from the `notes.quality` plugin, which every module applies. Its
-  `notesQuality` extension sets what they check: `kotlinSources` (every `*.kt`/`*.kts` file under `src` plus the
-  module's scripts). The `quality` project applies it to `build-logic` and the root scripts, which no module owns.
+- `ktlintCheck`, `ktlintFormat`, `detekt` and `xmlFormatCheck` come from the `notes.quality` plugin, which every
+  module applies. Its `notesQuality` extension sets `kotlinSources`, the files ktlint and detekt check (every
+  `*.kt`/`*.kts` file under `src` plus the module's scripts); `xmlFormatCheck` checks every `*.xml` file under `src`.
+  The `quality` project applies it to `build-logic` and the root scripts, which no module owns.
 - ktlint runs through its CLI, at the `ktlint` version in `gradle/libs.versions.toml`. The ktlint tasks aren't part of
   `build` or `check`, so run `ktlintCheck` explicitly.
+- detekt builds on its default configuration; `quality/detekt.yml` holds only the project's overrides, including the
+  `io.nlopez.compose.rules` Compose rule set.
+- `xmlFormatCheck` (`build-logic/convention/src/main/kotlin/quality/`) requires an indentation width that is a multiple
+  of 4 (spaces or tabs; a tab counts as 4 spaces), no trailing whitespace, and a newline at the end of the file. Text
+  inside multi-line `<!-- -->` comments is not indentation-checked. Unlike the ktlint tasks it is part of `check`, so
+  `build` runs it too. It is unit-tested in `build-logic` (`:build-logic:convention:test`).
 - Run `./gradlew ktlintFormat` only when intentionally formatting Kotlin sources, then inspect its changes before
   keeping them.
 

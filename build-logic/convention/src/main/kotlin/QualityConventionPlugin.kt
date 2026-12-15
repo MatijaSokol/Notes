@@ -20,7 +20,11 @@ import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.newInstance
 import org.gradle.kotlin.dsl.register
+import org.gradle.kotlin.dsl.withType
+import org.gradle.language.base.plugins.LifecycleBasePlugin
 import org.gradle.process.CommandLineArgumentProvider
+import quality.XmlFormatCheckTask
+import quality.XmlFormatChecker
 import java.io.File
 
 class QualityConventionPlugin : Plugin<Project> {
@@ -30,6 +34,7 @@ class QualityConventionPlugin : Plugin<Project> {
             val quality = createQualityExtension()
             registerKtlintTasks(quality)
             configureDetekt(quality)
+            configureXmlFormatCheck()
         }
     }
 
@@ -119,6 +124,20 @@ class QualityConventionPlugin : Plugin<Project> {
 
         dependencies {
             detektPlugins(libs.detekt.compose.rules)
+        }
+    }
+
+    private fun Project.configureXmlFormatCheck() {
+        val xmlFormatCheck = tasks.register<XmlFormatCheckTask>("xmlFormatCheck") {
+            group = "verification"
+            description = "Check XML indentation (multiple of 4, tab = 4), trailing whitespace and final newline."
+            sources.from(fileTree("src") { include("**/*.xml") })
+            checker.convention(XmlFormatChecker())
+            rootDirectory.set(rootDir)
+            reportFile.set(layout.buildDirectory.file("reports/xml-format.txt"))
+        }
+        plugins.withType<LifecycleBasePlugin> {
+            tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) { dependsOn(xmlFormatCheck) }
         }
     }
 }

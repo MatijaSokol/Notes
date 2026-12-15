@@ -12,6 +12,14 @@ java {
     targetCompatibility = JavaVersion.toVersion(libs.versions.java.get())
 }
 
+testing {
+    suites {
+        named<JvmTestSuite>("test") {
+            useJUnitJupiter(libs.versions.junit)
+        }
+    }
+}
+
 tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
         jvmTarget.set(JvmTarget.fromTarget(libs.versions.java.get()))
@@ -25,6 +33,8 @@ dependencies {
 
     // used for type safe access to version catalog
     compileOnly(files(libs.javaClass.superclass.protectionDomain.codeSource.location))
+
+    testImplementation(libs.kluent)
 }
 
 gradlePlugin {
