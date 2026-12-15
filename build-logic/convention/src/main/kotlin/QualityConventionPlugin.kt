@@ -29,7 +29,7 @@ class QualityConventionPlugin : Plugin<Project> {
         with(project) {
             val quality = createQualityExtension()
             registerKtlintTasks(quality)
-            configureDetekt()
+            configureDetekt(quality)
         }
     }
 
@@ -99,12 +99,14 @@ class QualityConventionPlugin : Plugin<Project> {
         onlyIf("the module has Kotlin sources") { !sources.isEmpty }
     }
 
-    private fun Project.configureDetekt() {
+    private fun Project.configureDetekt(quality: QualityExtension) {
         pluginManager.apply(libs.plugins.detekt)
 
         extensions.configure<DetektExtension> {
             buildUponDefaultConfig = true
             config.setFrom(files("$rootDir/quality/detekt.yml"))
+            // The default covers only src/main and src/test, which misses flavors and Kotlin Multiplatform source sets.
+            source.setFrom(quality.kotlinSources)
         }
 
         tasks.withType(Detekt::class.java).configureEach {
@@ -124,8 +126,8 @@ class QualityConventionPlugin : Plugin<Project> {
 abstract class QualityExtension {
 
     /**
-     * Kotlin sources and scripts checked by ktlint: by default every `*.kt` and `*.kts` file under `src`, plus the
-     * module's own Gradle scripts.
+     * Kotlin sources and scripts checked by ktlint and detekt: by default every `*.kt` and `*.kts` file under `src`,
+     * plus the module's own Gradle scripts.
      */
     abstract val kotlinSources: ConfigurableFileCollection
 }

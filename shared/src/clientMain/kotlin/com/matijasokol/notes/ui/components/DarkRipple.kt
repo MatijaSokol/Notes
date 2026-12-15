@@ -7,7 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 
 @Composable
-inline fun withDarkRipple(
+inline fun ProvideDarkRipple(
     config: RippleConfiguration = RippleConfiguration(color = Color.Gray),
     crossinline content: @Composable () -> Unit,
 ) {

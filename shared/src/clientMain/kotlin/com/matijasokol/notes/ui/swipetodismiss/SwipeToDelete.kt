@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,20 +32,22 @@ import kotlinx.coroutines.delay
 @Composable
 fun <T> SwipeToDeleteContainer(
     item: T,
+    onDelete: (T) -> Unit,
     modifier: Modifier = Modifier,
     animationDuration: Int = 500,
-    onDelete: (T) -> Unit,
-    content: @Composable (T) -> Unit,
     deleteBackground: @Composable (SwipeToDismissBoxValue) -> Unit = { DeleteBackground(it) },
+    content: @Composable (T) -> Unit,
 ) {
     var isRemoved by remember { mutableStateOf(false) }
+    // The effect below outlives recompositions, so it must call the latest onDelete, not the one it started with.
+    val currentOnDelete by rememberUpdatedState(onDelete)
 
     val state = rememberSwipeToDismissBoxState()
 
     LaunchedEffect(key1 = isRemoved) {
         if (isRemoved) {
             delay(animationDuration.toLong())
-            onDelete(item)
+            currentOnDelete(item)
         }
     }
 
@@ -75,6 +78,7 @@ fun <T> SwipeToDeleteContainer(
 @Composable
 fun DeleteBackground(
     direction: SwipeToDismissBoxValue,
+    modifier: Modifier = Modifier,
 ) {
     val color = when (direction) {
         SwipeToDismissBoxValue.EndToStart -> Color.Red
@@ -82,7 +86,7 @@ fun DeleteBackground(
     }
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .padding(8.dp)
             .fillMaxSize()
             .clip(RoundedCornerShape(8.dp))
