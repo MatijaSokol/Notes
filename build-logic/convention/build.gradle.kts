@@ -7,16 +7,14 @@ plugins {
 
 group = "com.matijasokol.notes.buildlogic"
 
-// Configure the build-logic plugins to target JDK 21
-// This matches the JDK used to build the project, and is not related to what is running on device.
 java {
-  sourceCompatibility = JavaVersion.VERSION_21
-  targetCompatibility = JavaVersion.VERSION_21
+  sourceCompatibility = JavaVersion.toVersion(libs.versions.java.get())
+  targetCompatibility = JavaVersion.toVersion(libs.versions.java.get())
 }
 
 tasks.withType<KotlinCompile>().configureEach {
   compilerOptions {
-    jvmTarget.set(JvmTarget.JVM_21)
+    jvmTarget.set(JvmTarget.fromTarget(libs.versions.java.get()))
   }
 }
 
