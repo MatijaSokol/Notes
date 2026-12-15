@@ -14,5 +14,5 @@ internal val Project.javaVersion: JavaVersion get() = JavaVersion.toVersion(libs
 internal val Project.jvmTarget: JvmTarget get() = JvmTarget.fromTarget(libs.versions.java.get())
 
 internal fun PluginManager.apply(plugin: Provider<PluginDependency>) {
-  apply(plugin.get().pluginId)
+    apply(plugin.get().pluginId)
 }

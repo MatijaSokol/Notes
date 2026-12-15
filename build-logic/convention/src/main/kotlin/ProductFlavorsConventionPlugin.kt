@@ -5,23 +5,23 @@ import org.gradle.kotlin.dsl.configure
 
 class ProductFlavorsConventionPlugin : Plugin<Project> {
 
-  override fun apply(project: Project) {
-    project.extensions.configure<ApplicationExtension> {
-      flavorDimensions += "mode"
+    override fun apply(project: Project) {
+        project.extensions.configure<ApplicationExtension> {
+            flavorDimensions += "mode"
 
-      productFlavors {
-        create("dev") {
-          dimension = "mode"
-          resValue("string", "app_name", "Notes Dev")
-          applicationIdSuffix = ".dev"
-          versionNameSuffix = "-dev"
-        }
+            productFlavors {
+                create("dev") {
+                    dimension = "mode"
+                    resValue("string", "app_name", "Notes Dev")
+                    applicationIdSuffix = ".dev"
+                    versionNameSuffix = "-dev"
+                }
 
-        create("prod") {
-          dimension = "mode"
-          resValue("string", "app_name", "Notes")
+                create("prod") {
+                    dimension = "mode"
+                    resValue("string", "app_name", "Notes")
+                }
+            }
         }
-      }
     }
-  }
 }

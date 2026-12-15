@@ -20,8 +20,8 @@ Notes is a Kotlin Multiplatform project targeting Android, iOS, and a JVM server
   authentication, PostgreSQL/H2 access, and the server SQLDelight database.
 - `iosApp`: SwiftUI application shell. Open this directory in Xcode to run iOS; it initializes Firebase and embeds the
   `Shared` framework through `:shared:embedAndSignAppleFrameworkForXcode`.
-- `quality`: no code of its own. It holds `detekt.yml` and applies the `notes.quality` checks to the root Gradle
-  scripts, which no module owns.
+- `quality`: no code of its own. It holds `detekt.yml` and applies the `notes.quality` checks to `build-logic` and the
+  root Gradle scripts, which no module owns.
 - `build-logic`: Gradle convention plugins for the Android application and Kotlin Multiplatform library modules,
   Android flavors and build types, quality checks, and versioning.
 
@@ -80,7 +80,7 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   declaration or expression with a comment saying why. Never suppress warnings for a whole module or source set.
 - `ktlintCheck` and `ktlintFormat` come from the `notes.quality` plugin, which every module applies. Its `notesQuality`
   extension sets what they check: `kotlinSources` (every `*.kt`/`*.kts` file under `src` plus the module's scripts).
-  The `quality` project applies it to the root scripts, which no module owns.
+  The `quality` project applies it to `build-logic` and the root scripts, which no module owns.
 - ktlint runs through its CLI, at the `ktlint` version in `gradle/libs.versions.toml`. The ktlint tasks aren't part of
   `build` or `check`, so run `ktlintCheck` explicitly.
 - Run `./gradlew ktlintFormat` only when intentionally formatting Kotlin sources, then inspect its changes before
