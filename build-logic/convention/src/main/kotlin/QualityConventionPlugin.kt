@@ -103,6 +103,7 @@ class QualityConventionPlugin : Plugin<Project> {
     pluginManager.apply(libs.plugins.detekt)
 
     extensions.configure<DetektExtension> {
+      buildUponDefaultConfig = true
       config.setFrom(files("$rootDir/quality/detekt.yml"))
     }
 
