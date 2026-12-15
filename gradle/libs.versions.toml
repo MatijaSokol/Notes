@@ -138,6 +138,7 @@ kluent = { group = "org.amshove.kluent", name = "kluent", version.ref = "kluent"
 # Android
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+android-lint = { id = "com.android.lint", version.ref = "agp" }
 google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 
 # Kotlin

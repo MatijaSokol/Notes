@@ -31,8 +31,8 @@ fun AuthScreen(
             modifier = Modifier.fillMaxWidth().padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            AnimatedContent(targetState = state.authType) {
-                when (state.authType) {
+            AnimatedContent(targetState = state.authType) { authType ->
+                when (authType) {
                     AuthType.Login -> Text(
                         text = state.loginTopText,
                         fontSize = 20.sp,
