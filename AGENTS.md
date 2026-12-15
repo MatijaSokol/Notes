@@ -54,10 +54,16 @@ Run the checks relevant to a change. Before submitting broad changes, mirror the
 ./gradlew assembleProdRelease --stacktrace
 ./gradlew :server:build --stacktrace
 ./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test --continue --stacktrace
+xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+  -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
 ```
 
 - Every Gradle CI job (`pr_checks.yml` and `distribute_release_prod_apk_artifact.yml`) checks out the repository and
   then uses the shared `.github/actions/setup-build` composite action (Temurin JDK 21 and Gradle setup).
+- The `build_ios` job runs that `xcodebuild` command on a macOS runner. It needs macOS with Xcode, builds only the
+  arm64 simulator slice (the only simulator target Gradle configures), and needs no signing. Its build phase runs
+  `:shared:embedAndSignAppleFrameworkForXcode`, so it checks both the Swift host app and the Kotlin framework. The
+  `iosApp` scheme is shared (`iosApp/iosApp.xcodeproj/xcshareddata`) so CI can find it.
 - The static-analysis and unit-test jobs in `pr_checks.yml` upload their reports as the `static-analysis-reports` (which
   includes the console log) and `unit-test-reports` artifacts on every run, including failed ones.
 - `assembleProdRelease` builds the signed production Android release and therefore needs the release signing

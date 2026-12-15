@@ -64,6 +64,33 @@ jobs:
       - name: Build server
         run: ./gradlew :server:build --stacktrace
 
+  build_ios:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-build
+
+      # Kotlin/Native compiler and dependencies, downloaded by Gradle on first use.
+      - name: Cache Kotlin/Native toolchain
+        uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-
+
+      # The iosApp build phase runs :shared:embedAndSignAppleFrameworkForXcode, so this also builds and embeds the
+      # Kotlin framework. Only the arm64 simulator slice is configured in Gradle; no signing is needed.
+      - name: Build iOS app
+        run: >-
+          xcodebuild build
+          -project iosApp/iosApp.xcodeproj
+          -scheme iosApp
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          ARCHS=arm64
+          CODE_SIGNING_ALLOWED=NO
+
   unit_tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15
