@@ -40,6 +40,10 @@ class QualityConventionPlugin : Plugin<Project> {
   private fun Project.configureKtlint() {
     pluginManager.apply(libs.plugins.ktlint)
 
+    // Resolved here so the filters below don't capture the Project, which the configuration cache can't store.
+    val generatedDir = layout.buildDirectory.dir("generated").get().toString()
+    val kotlinBuildDir = layout.buildDirectory.dir("kotlin").get().toString()
+
     extensions.configure<KtlintExtension> {
       debug.set(true)
       version.set(libs.versions.ktlint)
@@ -48,8 +52,8 @@ class QualityConventionPlugin : Plugin<Project> {
         reporter(ReporterType.PLAIN)
       }
       filter {
-        exclude { it.file.path.contains(layout.buildDirectory.dir("generated").get().toString()) }
-        include { it.file.path.contains(layout.buildDirectory.dir("kotlin").get().toString()) }
+        exclude { it.file.path.contains(generatedDir) }
+        include { it.file.path.contains(kotlinBuildDir) }
       }
     }
   }

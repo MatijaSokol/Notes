@@ -2,6 +2,7 @@ import com.android.build.api.dsl.ApplicationExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
+import versioning.Versioning
 
 class AndroidApplicationConventionPlugin : Plugin<Project> {
 
@@ -20,6 +21,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
       apply(libs.plugins.android.application)
       apply(libs.plugins.notes.productflavors)
       apply(libs.plugins.notes.buildtypes)
+      apply(libs.plugins.notes.versioning)
       apply(libs.plugins.notes.quality)
     }
   }
@@ -31,6 +33,10 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
 
     defaultConfig {
       targetSdk = libs.versions.targetSdk.get().toInt()
+
+      val version = Versioning(rootDir).readVersion()
+      versionCode = version.versionCode
+      versionName = version.versionName
     }
   }
 }

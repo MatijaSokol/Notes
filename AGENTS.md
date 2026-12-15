@@ -36,6 +36,12 @@ when an implementation genuinely depends on that platform.
   `java` version in `gradle/libs.versions.toml` (read through `javaVersion`/`jvmTarget` in
   `build-logic/convention/src/main/kotlin/VersionCatalogExt.kt`); change it there, never hardcode it in a module.
 - Use the checked-in Gradle wrapper (`./gradlew`) rather than a system Gradle installation.
+- `gradle/gradle-daemon-jvm.properties` requires a JDK 21 to run the Gradle daemon; Gradle fails instead of using
+  another JDK if none is installed. Regenerate it with `./gradlew updateDaemonJvm --jvm-version=<version>` when the JDK
+  changes (that task needs toolchain download repositories, otherwise edit `toolchainVersion` directly).
+- `gradle.properties` enables the configuration cache, build cache, and parallel execution. Configuration-cache
+  problems fail the build: keep build logic free of `Project` references in task actions or lazy filters, and read
+  environment variables and files through `providers` or at execution time.
 - Android builds require an installed Android SDK. iOS builds require macOS and Xcode.
 
 ## Build And Validation
