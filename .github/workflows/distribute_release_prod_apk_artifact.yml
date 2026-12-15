@@ -20,8 +20,23 @@ jobs:
       - name: Assemble
         run: ./gradlew assembleProdRelease --stacktrace
 
+      - name: Generate artifact name
+        id: name
+        run: |
+          version=$(./gradlew printVersionName --quiet --stacktrace)
+          echo "base=Notes-${version}-prod-release" >> "$GITHUB_OUTPUT"
+
       - name: Upload to artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: androidApp-prod-release.apk
-          path: androidApp/build/outputs/apk/prod/release/
+          name: ${{ steps.name.outputs.base }}
+          path: androidApp/build/outputs/apk/prod/release/*.apk
+          if-no-files-found: error
+
+      - name: Upload R8 mapping files
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.name.outputs.base }}-mapping
+          path: androidApp/build/outputs/mapping/prodRelease/
+          if-no-files-found: error
+          retention-days: 90

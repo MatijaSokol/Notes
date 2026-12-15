@@ -1,8 +1,9 @@
 package versioning
 
 import org.gradle.api.GradleException
+import org.gradle.api.Project
 import java.io.File
-import java.io.FileOutputStream
+import java.io.StringReader
 import java.util.Properties
 
 class Versioning(rootDir: File) {
@@ -13,32 +14,12 @@ class Versioning(rootDir: File) {
     val major: Int,
     val minor: Int,
     val patch: Int,
-    val build: Int
+    val build: Int,
   )
 
-  val versionFile = File(rootDir, "/release/version.properties")
+  val versionFile = File(rootDir, VERSION_FILE_PATH)
 
-  private fun readVersionFileAsProperties(): Properties {
-    val properties = Properties()
-    if (versionFile.exists()) {
-      versionFile.inputStream().use(properties::load)
-    } else {
-      println("${versionFile.path} does not exist!")
-    }
-    return properties
-  }
-
-  fun readVersion(): Version {
-    val properties = readVersionFileAsProperties()
-    return Version(
-      versionName = properties[VERSION_NAME]?.toString() ?: "0.0.0.0",
-      versionCode = properties[VERSION_CODE]?.toString()?.toInt() ?: 1,
-      major = properties[MAJOR]?.toString()?.toInt() ?: 0,
-      minor = properties[MINOR]?.toString()?.toInt() ?: 0,
-      patch = properties[PATCH]?.toString()?.toInt() ?: 0,
-      build = properties[BUILD]?.toString()?.toInt() ?: 0
-    )
-  }
+  fun readVersion(): Version = readProperties().toVersion()
 
   fun setVersion(major: Int, minor: Int, patch: Int, build: Int) {
     val versionName = "$major.$minor.$patch.$build"
@@ -54,7 +35,7 @@ class Versioning(rootDir: File) {
       throw GradleException("Careful! Version code is already high. Consider changing versioning strategy!")
     }
 
-    val properties = readVersionFileAsProperties()
+    val properties = readProperties()
     properties[MAJOR] = major.toString()
     properties[MINOR] = minor.toString()
     properties[PATCH] = patch.toString()
@@ -63,12 +44,45 @@ class Versioning(rootDir: File) {
     properties[VERSION_CODE] = versionCode.toString()
 
     // Generate (write) new properties file
-    FileOutputStream(versionFile).use { stream ->
+    versionFile.outputStream().use { stream ->
       properties.store(stream, null)
     }
   }
+
+  private fun readProperties(): Properties {
+    if (!versionFile.exists()) throw missingVersionFileException()
+    return parseProperties(versionFile.readText())
+  }
 }
 
+fun Project.readAppVersion(): Versioning.Version {
+  val versionFile = rootProject.layout.projectDirectory.file(VERSION_FILE_PATH)
+  val text = providers.fileContents(versionFile).asText.orNull ?: throw missingVersionFileException()
+  return parseProperties(text).toVersion()
+}
+
+private fun missingVersionFileException() = GradleException("$VERSION_FILE_PATH does not exist!")
+
+private fun parseProperties(text: String): Properties = Properties().apply { load(StringReader(text)) }
+
+private fun Properties.toVersion() = Versioning.Version(
+  versionName = require(VERSION_NAME),
+  versionCode = requireInt(VERSION_CODE),
+  major = requireInt(MAJOR),
+  minor = requireInt(MINOR),
+  patch = requireInt(PATCH),
+  build = requireInt(BUILD),
+)
+
+private fun Properties.require(key: String): String =
+  getProperty(key)?.takeIf(String::isNotBlank) ?: throw GradleException("$VERSION_FILE_PATH has no $key value!")
+
+private fun Properties.requireInt(key: String): Int {
+  val value = require(key)
+  return value.toIntOrNull() ?: throw GradleException("$VERSION_FILE_PATH has an invalid $key value: $value")
+}
+
+private const val VERSION_FILE_PATH = "release/version.properties"
 private const val MAJOR = "MAJOR"
 private const val MINOR = "MINOR"
 private const val PATCH = "PATCH"
