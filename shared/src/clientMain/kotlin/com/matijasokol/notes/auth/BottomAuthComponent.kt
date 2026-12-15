@@ -26,7 +26,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.matijasokol.notes.ui.components.withDarkRipple
+import com.matijasokol.notes.ui.components.ProvideDarkRipple
 import notes.shared.generated.resources.Res
 import notes.shared.generated.resources.icon_google
 import org.jetbrains.compose.resources.painterResource
@@ -39,9 +39,10 @@ fun BottomAuthComponent(
     onButtonClick: () -> Unit,
     onGoogleClick: () -> Unit,
     onBottomTextClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
@@ -101,7 +102,7 @@ fun BottomAuthComponent(
                 )
             }
 
-            withDarkRipple {
+            ProvideDarkRipple {
                 Button(
                     onClick = onGoogleClick,
                     colors = ButtonDefaults.buttonColors(Color.Transparent),

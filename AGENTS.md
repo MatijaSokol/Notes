@@ -78,9 +78,9 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   compilations and framework links, and in `server/build.gradle.kts` for `server`). Fix the cause. If that isn't
   possible yet, for example a deprecation from a Dependabot update, add `@Suppress("<WARNING_NAME>")` to the smallest
   declaration or expression with a comment saying why. Never suppress warnings for a whole module or source set.
-- `ktlintCheck` and `ktlintFormat` come from the `notes.quality` plugin, which every module applies. Its `notesQuality`
-  extension sets what they check: `kotlinSources` (every `*.kt`/`*.kts` file under `src` plus the module's scripts).
-  The `quality` project applies it to `build-logic` and the root scripts, which no module owns.
+- `ktlintCheck`, `ktlintFormat` and `detekt` come from the `notes.quality` plugin, which every module applies. Its
+  `notesQuality` extension sets what they check: `kotlinSources` (every `*.kt`/`*.kts` file under `src` plus the
+  module's scripts). The `quality` project applies it to `build-logic` and the root scripts, which no module owns.
 - ktlint runs through its CLI, at the `ktlint` version in `gradle/libs.versions.toml`. The ktlint tasks aren't part of
   `build` or `check`, so run `ktlintCheck` explicitly.
 - Run `./gradlew ktlintFormat` only when intentionally formatting Kotlin sources, then inspect its changes before

@@ -14,11 +14,11 @@ import androidx.compose.ui.text.input.KeyboardType
 @Composable
 fun EmailTextField(
     value: String,
+    onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     labelValue: String = "",
     icon: ImageVector = Icons.Default.Email,
     keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-    onValueChange: (String) -> Unit,
 ) {
     OutlinedTextField(
         modifier = modifier,

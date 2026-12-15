@@ -37,8 +37,8 @@ import kotlinx.collections.immutable.ImmutableList
 @Composable
 fun ListScreen(
     state: NoteListState,
-    modifier: Modifier = Modifier,
     onEvent: (NoteListEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -85,10 +85,10 @@ private fun LoadingScreen(
 
 @Composable
 private fun ListScreen(
-    modifier: Modifier = Modifier,
     items: ImmutableList<NoteUi>,
     emptyListMessage: String,
     onEvent: (NoteListEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     if (items.isEmpty()) {
         Box(
@@ -158,9 +158,9 @@ private fun NoteItem(
 @Composable
 private fun ListTopAppBar(
     state: NoteListState,
-    modifier: Modifier = Modifier,
     onSyncClick: () -> Unit,
     onLogoutClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     TopAppBar(
         modifier = modifier,

@@ -21,9 +21,10 @@ import com.matijasokol.notes.ui.components.PasswordTextField
 fun AuthScreen(
     state: AuthState,
     onEvent: (AuthEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         Column(

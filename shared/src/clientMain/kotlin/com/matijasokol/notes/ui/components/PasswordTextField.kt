@@ -19,6 +19,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 @Composable
 fun PasswordTextField(
     value: String,
+    onValueChange: (String) -> Unit,
+    onValueVisibleToggle: () -> Unit,
     modifier: Modifier = Modifier,
     valueVisible: Boolean = false,
     labelValue: String = "",
@@ -32,8 +34,6 @@ fun PasswordTextField(
         true -> Icons.Filled.Visibility
         false -> Icons.Outlined.VisibilityOff
     },
-    onValueChange: (String) -> Unit,
-    onValueVisibleToggle: () -> Unit,
 ) {
     OutlinedTextField(
         modifier = modifier,

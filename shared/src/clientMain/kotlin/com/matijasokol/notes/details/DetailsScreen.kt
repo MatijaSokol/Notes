@@ -30,25 +30,22 @@ import com.matijasokol.notes.ui.sharedelement.buildSharedElementKeyTitle
 @Composable
 fun DetailsScreen(
     state: NoteDetailsState,
-    modifier: Modifier = Modifier,
     onEvent: (NoteDetailsEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             DetailsTopAppBar(
-                title = state.title,
-                noteId = state.noteId,
-                saveActive = state.saveActive,
-                titleLabel = state.titleLabel,
-                onTitleChanged = { onEvent(NoteDetailsEvent.OnTitleChanged(it)) },
+                state = state,
+                onTitleChange = { onEvent(NoteDetailsEvent.OnTitleChanged(it)) },
                 onBackClick = { onEvent(NoteDetailsEvent.OnBackClick) },
                 onSaveClick = { onEvent(NoteDetailsEvent.OnSaveClick(state.title, state.text)) },
             )
         },
     ) { innerPadding ->
         Column(
-            modifier = modifier
+            modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
                 .then(
@@ -71,19 +68,18 @@ fun DetailsScreen(
 
 @Composable
 private fun DetailsTopAppBar(
-    title: String,
-    noteId: String?,
-    saveActive: Boolean,
-    titleLabel: String,
-    onTitleChanged: (String) -> Unit,
+    state: NoteDetailsState,
+    onTitleChange: (String) -> Unit,
     onBackClick: () -> Unit,
     onSaveClick: () -> Unit,
 ) {
+    val title = state.title
+    val noteId = state.noteId
     TopAppBar(
         title = {
             BasicTextField(
                 value = title,
-                onValueChange = onTitleChanged,
+                onValueChange = onTitleChange,
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -97,7 +93,7 @@ private fun DetailsTopAppBar(
                     if (title.isNotEmpty()) {
                         innerTextField()
                     } else {
-                        Text(titleLabel)
+                        Text(state.titleLabel)
                     }
                 },
                 textStyle = TextStyle.Default.copy(fontSize = 20.sp),
@@ -115,7 +111,7 @@ private fun DetailsTopAppBar(
             }
         },
         actions = {
-            when (saveActive) {
+            when (state.saveActive) {
                 true -> CircularProgressIndicator(
                     color = Color.Black,
                     modifier = Modifier.padding(end = 10.dp).size(30.dp),
