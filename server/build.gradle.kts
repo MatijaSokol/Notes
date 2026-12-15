@@ -26,6 +26,7 @@ java {
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
     compilerOptions {
         jvmTarget.set(JvmTarget.fromTarget(libs.versions.java.get()))
+        allWarningsAsErrors.set(true)
         freeCompilerArgs.addAll(
             listOf(
                 "-opt-in=kotlin.io.encoding.ExperimentalEncodingApi",

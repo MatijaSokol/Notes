@@ -35,6 +35,7 @@ internal fun Project.configureKotlinAndroid(applicationExtension: ApplicationExt
   tasks.withType<KotlinJvmCompile>().configureEach {
     compilerOptions {
       jvmTarget.set(bytecodeTarget)
+      allWarningsAsErrors.set(true)
     }
   }
 }
@@ -47,6 +48,10 @@ internal fun Project.configureKotlinMultiplatform() {
   val bytecodeTarget = jvmTarget
 
   extensions.configure<KotlinMultiplatformExtension> {
+    compilerOptions {
+      allWarningsAsErrors.set(true)
+    }
+
     (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryTarget>("android") {
       compileSdk = libs.versions.compileSdk.get().toInt()
       minSdk = libs.versions.minSdk.get().toInt()
