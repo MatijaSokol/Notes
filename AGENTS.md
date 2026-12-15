@@ -71,6 +71,11 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   secrets.
 - `:server:build` includes server compilation and tests. For targeted validation, run the per-module test tasks
   individually, for example `./gradlew shared:jvmTest --stacktrace`.
+- Kotlin compiler warnings fail the build in every module, target and source set (`allWarningsAsErrors` in
+  `build-logic/convention/src/main/kotlin/ConfigureKotlin.kt` for `androidApp` and `shared`, including the iOS
+  compilations and framework links, and in `server/build.gradle.kts` for `server`). Fix the cause. If that isn't
+  possible yet, for example a deprecation from a Dependabot update, add `@Suppress("<WARNING_NAME>")` to the smallest
+  declaration or expression with a comment saying why. Never suppress warnings for a whole module or source set.
 - Run `./gradlew ktlintFormat` only when intentionally formatting Kotlin sources, then inspect its changes before
   keeping them.
 
