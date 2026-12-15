@@ -39,16 +39,7 @@ fun <T> SwipeToDeleteContainer(
 ) {
     var isRemoved by remember { mutableStateOf(false) }
 
-    val state = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) {
-                isRemoved = true
-                true
-            } else {
-                false
-            }
-        },
-    )
+    val state = rememberSwipeToDismissBoxState()
 
     LaunchedEffect(key1 = isRemoved) {
         if (isRemoved) {
@@ -68,7 +59,13 @@ fun <T> SwipeToDeleteContainer(
         SwipeToDismissBox(
             state = state,
             backgroundContent = { deleteBackground(state.dismissDirection) },
+            // Leaves the StartToEnd anchor out, so only an EndToStart swipe can dismiss the item.
             enableDismissFromStartToEnd = false,
+            onDismiss = { value ->
+                if (value == SwipeToDismissBoxValue.EndToStart) {
+                    isRemoved = true
+                }
+            },
         ) {
             content(item)
         }
