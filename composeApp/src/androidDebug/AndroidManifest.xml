@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Debug build type only: lets the app reach a local HTTP server and a local HTTPS proxy inspect traffic.
+         See "Inspecting network traffic" in README.md. -->
+    <application android:networkSecurityConfig="@xml/network_security_config" />
+
+</manifest>

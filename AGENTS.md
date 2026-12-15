@@ -69,6 +69,17 @@ Never commit credential values, populated local configuration, signing material,
 secret names only and obtain values through the project's established secure channel. Do not print secrets in test or
 build output.
 
+## Android Network Security
+
+- Debug builds allow cleartext traffic and trust user-installed CAs (`composeApp/src/androidDebug/AndroidManifest.xml` +
+  `composeApp/src/androidDebug/res/xml/network_security_config.xml`, user CAs inside `<debug-overrides>` on top of
+  system CAs), so the app can reach a local HTTP server and Charles Proxy, Proxyman or mitmproxy can decrypt its
+  traffic. Release builds keep `android:usesCleartextTraffic="false"` and default trust, so they reject HTTP and fail
+  TLS through a proxy, which is expected.
+- Keep this config in `androidDebug`; never move it to `androidMain`, and don't add certificate pinning here.
+- Kotlin Multiplatform remaps the debug manifest too late for AGP, so `composeApp/build.gradle.kts` sets its path
+  explicitly; keep that line when moving or renaming the file.
+
 ## Style And Generated Code
 
 - Follow `.editorconfig`: spaces, four-space indentation, a 120-character line limit, final newlines, and no trailing
