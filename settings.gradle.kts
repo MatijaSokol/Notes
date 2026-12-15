@@ -29,4 +29,4 @@ dependencyResolutionManagement {
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 rootProject.name = "Notes"
-include("androidApp", "server", "shared")
+include("androidApp", "quality", "server", "shared")
