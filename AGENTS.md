@@ -52,7 +52,7 @@ Run the checks relevant to a change. Before submitting broad changes, mirror the
 (`.github/workflows/pr_checks.yml`):
 
 ```sh
-./gradlew ktlintCheck detekt xmlFormatCheck --continue --stacktrace
+./gradlew ktlintCheck detekt xmlFormatCheck :androidApp:lintProdRelease --continue --stacktrace
 ./gradlew assembleProdRelease --stacktrace
 ./gradlew :server:build --stacktrace
 ./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test :build-logic:convention:test \
@@ -91,6 +91,13 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   of 4 (spaces or tabs; a tab counts as 4 spaces), no trailing whitespace, and a newline at the end of the file. Text
   inside multi-line `<!-- -->` comments is not indentation-checked. Unlike the ktlint tasks it is part of `check`, so
   `build` runs it too. It is unit-tested in `build-logic` (`:build-logic:convention:test`).
+- Android Lint runs on `androidApp` and, through `checkDependencies`, on the Android code of `shared`; the shared
+  configuration is `configureLint` in `build-logic/convention/src/main/kotlin/ConfigureLint.kt`. Every warning fails the
+  build. CI runs the `prodRelease` variant (`./gradlew :androidApp:lintProdRelease`), whose reports are in
+  `androidApp/build/reports/lint-results-prodRelease.*`.
+- `androidApp/lint-baseline.xml` lists the findings that existed when lint was added. Fix new findings; never add them
+  to the baseline. After fixing baselined findings, regenerate it with
+  `./gradlew :androidApp:updateLintBaselineProdRelease` and check that the diff only removes entries.
 - Run `./gradlew ktlintFormat` only when intentionally formatting Kotlin sources, then inspect its changes before
   keeping them.
 

@@ -8,6 +8,7 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
             with(pluginManager) {
                 apply(libs.plugins.kotlin.multiplatform)
                 apply(libs.plugins.android.kotlin.multiplatform.library)
+                apply(libs.plugins.android.lint)
                 apply(libs.plugins.notes.quality)
             }
             configureKotlinMultiplatform()
