@@ -115,8 +115,7 @@ class QualityConventionPlugin : Plugin<Project> {
     }
 
     dependencies {
-      add("detektPlugins", libs.detekt.formatting)
-      add("detektPlugins", libs.detekt.formatting.compose)
+      detektPlugins(libs.detekt.compose.rules)
     }
   }
 }

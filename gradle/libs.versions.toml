@@ -29,7 +29,7 @@ composeMaterialIcons = "1.7.3"
 # Shared
 ktlint = "2.0.0"
 detekt = "1.23.8"
-detektCompose = "0.0.26"
+detektCompose = "0.4.28"
 koin = "4.2.2"
 arrow = "2.2.3"
 sqldelight = "2.3.2"
@@ -129,8 +129,7 @@ ktlint-cli = { group = "io.github.ktlint.core", name = "ktlint-cli", version.ref
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
 detekt-gradlePlugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }
-detekt-formatting = { group = "io.gitlab.arturbosch.detekt", name = "detekt-formatting", version.ref = "detekt" }
-detekt-formatting-compose = { group = "com.twitter.compose.rules", name = "detekt", version.ref = "detektCompose" }
+detekt-compose-rules = { group = "io.nlopez.compose.rules", name = "detekt", version.ref = "detektCompose" }
 
 [plugins]
 # Android
