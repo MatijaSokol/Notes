@@ -28,9 +28,9 @@ jobs:
       - uses: ./.github/actions/setup-build
 
       # --continue runs every tool even if one fails, so every report is written.
-      - name: Ktlint and Detekt
+      - name: Ktlint, Detekt and XML format
         shell: bash # runs with pipefail, so a failure still fails the step despite tee
-        run: ./gradlew ktlintCheck detekt --continue --stacktrace 2>&1 | tee static-analysis-console.log
+        run: ./gradlew ktlintCheck detekt xmlFormatCheck --continue --stacktrace 2>&1 | tee static-analysis-console.log
 
       - name: Upload static analysis reports
         if: always()
@@ -41,6 +41,7 @@ jobs:
             static-analysis-console.log
             **/build/reports/ktlint/
             **/build/reports/detekt/detekt.*
+            **/build/reports/xml-format.txt
           if-no-files-found: warn
 
   build_android:
@@ -99,7 +100,9 @@ jobs:
       - uses: ./.github/actions/setup-build
 
       - name: Unit tests
-        run: ./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test --continue --stacktrace
+        run: >-
+          ./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test :build-logic:convention:test
+          --continue --stacktrace
 
       - name: Upload unit test reports
         if: always()
