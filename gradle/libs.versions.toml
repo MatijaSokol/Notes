@@ -27,8 +27,7 @@ composeLifecycle = "2.9.6"
 composeMaterialIcons = "1.7.3"
 
 # Shared
-ktlintGradlePlugin = "14.2.0"
-ktlint = "1.8.0"
+ktlint = "2.0.0"
 detekt = "1.23.8"
 detektCompose = "0.0.26"
 koin = "4.2.2"
@@ -123,13 +122,15 @@ koin-logger = { group = "io.insert-koin", name = "koin-logger-slf4j", version.re
 h2 = { group = "com.h2database", name = "h2", version.ref = "h2-version" }
 firebase-admin = { group = "com.google.firebase", name = "firebase-admin", version.ref = "firebaseAdmin" }
 
+# Run by the notes.quality ktlint tasks
+ktlint-cli = { group = "io.github.ktlint.core", name = "ktlint-cli", version.ref = "ktlint" }
+
 # Dependencies of the included build-logic
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
 detekt-gradlePlugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }
 detekt-formatting = { group = "io.gitlab.arturbosch.detekt", name = "detekt-formatting", version.ref = "detekt" }
 detekt-formatting-compose = { group = "com.twitter.compose.rules", name = "detekt", version.ref = "detektCompose" }
-ktlint-gradlePlugin = { group = "org.jlleitschuh.gradle", name = "ktlint-gradle", version.ref = "ktlintGradlePlugin" }
 
 [plugins]
 # Android
@@ -149,7 +150,6 @@ kotlin-compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.
 jetbrains-compose = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 
 # Shared
-ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradlePlugin" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 
 # Plugins defined by this project

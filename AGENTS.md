@@ -6,7 +6,7 @@ same rules; add or change rules here, not in `CLAUDE.md`.
 ## Project Structure
 
 Notes is a Kotlin Multiplatform project targeting Android, iOS, and a JVM server. Gradle includes the
-`androidApp`, `shared`, and `server` modules; `iosApp` is the Xcode host project.
+`androidApp`, `shared`, `server`, and `quality` projects; `iosApp` is the Xcode host project.
 
 - `androidApp`: Android application module (AGP built-in Kotlin, no Kotlin Multiplatform). It owns the application
   ID, `dev` and `prod` product flavors, build types, signing, the manifest, Android resources, and the Android entry
@@ -20,6 +20,8 @@ Notes is a Kotlin Multiplatform project targeting Android, iOS, and a JVM server
   authentication, PostgreSQL/H2 access, and the server SQLDelight database.
 - `iosApp`: SwiftUI application shell. Open this directory in Xcode to run iOS; it initializes Firebase and embeds the
   `Shared` framework through `:shared:embedAndSignAppleFrameworkForXcode`.
+- `quality`: no code of its own. It holds `detekt.yml` and applies the `notes.quality` checks to the root Gradle
+  scripts, which no module owns.
 - `build-logic`: Gradle convention plugins for the Android application and Kotlin Multiplatform library modules,
   Android flavors and build types, quality checks, and versioning.
 
@@ -76,6 +78,11 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   compilations and framework links, and in `server/build.gradle.kts` for `server`). Fix the cause. If that isn't
   possible yet, for example a deprecation from a Dependabot update, add `@Suppress("<WARNING_NAME>")` to the smallest
   declaration or expression with a comment saying why. Never suppress warnings for a whole module or source set.
+- `ktlintCheck` and `ktlintFormat` come from the `notes.quality` plugin, which every module applies. Its `notesQuality`
+  extension sets what they check: `kotlinSources` (every `*.kt`/`*.kts` file under `src` plus the module's scripts).
+  The `quality` project applies it to the root scripts, which no module owns.
+- ktlint runs through its CLI, at the `ktlint` version in `gradle/libs.versions.toml`. The ktlint tasks aren't part of
+  `build` or `check`, so run `ktlintCheck` explicitly.
 - Run `./gradlew ktlintFormat` only when intentionally formatting Kotlin sources, then inspect its changes before
   keeping them.
 

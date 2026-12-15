@@ -7,7 +7,7 @@ Notes is in progress KMP application which targets are:
 * *JVM (desktop) - plan for the future*
 
 # Tech stack & Open-source libraries
-- Static analysis ([Ktlint](https://github.com/pinterest/ktlint) and [Detekt](https://github.com/detekt/detekt))
+- Static analysis ([Ktlint](https://github.com/ktlint/ktlint) and [Detekt](https://github.com/detekt/detekt))
 - CI/CD: [GitHub Actions](https://github.com/MatijaSokol/Notes/actions)
 - [Arrow](https://arrow-kt.io/) for error handling
 - [Firebase](https://firebase.google.com/docs/auth) for authentication
