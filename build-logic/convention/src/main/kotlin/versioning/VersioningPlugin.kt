@@ -18,6 +18,7 @@ class VersioningPlugin : Plugin<Project> {
         println(it.versionName)
         println(it.versionCode)
       }
+      registerVersionTask("printVersionName", versioning) { println(it.versionName) }
     }
   }
 

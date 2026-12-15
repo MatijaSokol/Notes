@@ -1,8 +1,9 @@
 import com.android.build.api.dsl.ApplicationExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.plugins.BasePluginExtension
 import org.gradle.kotlin.dsl.configure
-import versioning.Versioning
+import versioning.readAppVersion
 
 class AndroidApplicationConventionPlugin : Plugin<Project> {
 
@@ -13,6 +14,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         configureKotlinAndroid(this)
         configureAndroid(this)
       }
+      configureArchivesName()
     }
   }
 
@@ -26,6 +28,13 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
     }
   }
 
+  private fun Project.configureArchivesName() {
+    val versionName = readAppVersion().versionName
+    extensions.configure<BasePluginExtension> {
+      archivesName.set("${rootProject.name}-$versionName")
+    }
+  }
+
   private fun Project.configureAndroid(applicationExtension: ApplicationExtension) = applicationExtension.apply {
     buildFeatures {
       resValues = true
@@ -34,7 +43,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
     defaultConfig {
       targetSdk = libs.versions.targetSdk.get().toInt()
 
-      val version = Versioning(rootDir).readVersion()
+      val version = readAppVersion()
       versionCode = version.versionCode
       versionName = version.versionName
     }
