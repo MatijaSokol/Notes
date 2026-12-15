@@ -27,9 +27,9 @@ class BuildTypesConventionPlugin : Plugin<Project> {
         }
         create("release") {
           storeFile = file("../signing/release.keystore")
-          storePassword = System.getenv("NOTES_STORE_PASSWORD")
+          storePassword = providers.environmentVariable("NOTES_STORE_PASSWORD").orNull
           keyAlias = "notes"
-          keyPassword = System.getenv("NOTES_KEY_PASSWORD")
+          keyPassword = providers.environmentVariable("NOTES_KEY_PASSWORD").orNull
         }
       }
     }

@@ -2,12 +2,10 @@ package versioning
 
 import org.gradle.api.GradleException
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.util.Properties
 
-class Versioning(private val rootDir: String) {
+class Versioning(rootDir: File) {
 
   data class Version(
     val versionName: String,
@@ -22,14 +20,10 @@ class Versioning(private val rootDir: String) {
 
   private fun readVersionFileAsProperties(): Properties {
     val properties = Properties()
-    var stream: FileInputStream? = null
-    try {
-      stream = FileInputStream(versionFile)
-      properties.load(stream)
-    } catch (ignore: FileNotFoundException) {
+    if (versionFile.exists()) {
+      versionFile.inputStream().use(properties::load)
+    } else {
       println("${versionFile.path} does not exist!")
-    } finally {
-      stream?.close()
     }
     return properties
   }

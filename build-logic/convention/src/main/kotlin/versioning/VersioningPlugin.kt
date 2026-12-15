@@ -6,52 +6,28 @@ import org.gradle.api.Project
 class VersioningPlugin : Plugin<Project> {
 
   override fun apply(project: Project) {
-    val versioning = Versioning(project.rootDir.path)
-    project.addTasks(versioning)
+    with(project) {
+      val versioning = Versioning(rootDir)
+
+      registerVersionTask("incrementMajor", versioning) { setVersion(it.major + 1, 0, 0, 1) }
+      registerVersionTask("incrementMinor", versioning) { setVersion(it.major, it.minor + 1, 0, 1) }
+      registerVersionTask("incrementPatch", versioning) { setVersion(it.major, it.minor, it.patch + 1, 1) }
+      registerVersionTask("incrementBuild", versioning) { setVersion(it.major, it.minor, it.patch, it.build + 1) }
+
+      registerVersionTask("printVersion", versioning) {
+        println(it.versionName)
+        println(it.versionCode)
+      }
+    }
   }
 
-  private fun Project.addTasks(versioning: Versioning) {
-    val version = versioning.readVersion()
-
-    tasks.register("incrementMajor") {
-      doLast {
-        with(version) {
-          versioning.setVersion(major + 1, 0, 0, 1)
-        }
-      }
-    }
-
-    tasks.register("incrementMinor") {
-      doLast {
-        with(version) {
-          versioning.setVersion(major, minor + 1, 0, 1)
-        }
-      }
-    }
-
-    tasks.register("incrementPatch") {
-      doLast {
-        with(version) {
-          versioning.setVersion(major, minor, patch + 1, 1)
-        }
-      }
-    }
-
-    tasks.register("incrementBuild") {
-      doLast {
-        with(version) {
-          versioning.setVersion(major, minor, patch, build + 1)
-        }
-      }
-    }
-
-    tasks.register("printVersion") {
-      doLast {
-        with(version) {
-          println(versionName)
-          println(versionCode)
-        }
-      }
+  private fun Project.registerVersionTask(
+    name: String,
+    versioning: Versioning,
+    action: Versioning.(Versioning.Version) -> Unit,
+  ) {
+    tasks.register(name) {
+      doLast { versioning.action(versioning.readVersion()) }
     }
   }
 }
