@@ -23,5 +23,5 @@ jobs:
       - name: Upload to artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: composeApp-prod-release.apk
-          path: composeApp/build/outputs/apk/prod/release/
+          name: androidApp-prod-release.apk
+          path: androidApp/build/outputs/apk/prod/release/

@@ -22,6 +22,7 @@ kotlinxDatetime = "0.8.0"
 composeMultiplatform = "1.12.0"
 composeMaterial3 = "1.9.0"
 composeNavigation = "2.9.2"
+composeLifecycle = "2.9.6"
 composeMaterialIcons = "1.7.3"
 
 # Shared
@@ -65,6 +66,7 @@ compose-ui-tooling-preview = { group = "org.jetbrains.compose.ui", name = "ui-to
 compose-components-resources = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "composeMultiplatform" }
 compose-components-ui-tooling-preview = { group = "org.jetbrains.compose.components", name = "components-ui-tooling-preview", version.ref = "composeMultiplatform" }
 compose-material-icons-extended = { group = "org.jetbrains.compose.material", name = "material-icons-extended", version.ref = "composeMaterialIcons" }
+compose-lifecycle-runtime = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "composeLifecycle" }
 compose-navigation = { group = "org.jetbrains.androidx.navigation", name = "navigation-compose", version.ref = "composeNavigation" }
 
 # Shared
@@ -135,7 +137,7 @@ kotlin-compose-compiler-gradlePlugin = { group ="org.jetbrains.kotlin", name = "
 [plugins]
 # Android
 android-application = { id = "com.android.application", version.ref = "agp" }
-android-library = { id = "com.android.library", version.ref = "agp" }
+android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 
@@ -156,12 +158,8 @@ ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradlePlug
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 
 # Plugins defined by this project
-notes-multiplatform-application = { id = "notes.multiplatform.application", version = "unspecified" }
 notes-android-application = { id = "notes.android.application", version = "unspecified" }
-notes-library = { id = "notes.android.library", version = "unspecified" }
-notes-multiplatform-application-compose = { id = "notes.multiplatform.application.compose", version = "unspecified" }
-notes-library-compose = { id = "notes.android.library.compose", version = "unspecified" }
-notes-jvm-library = { id = "notes.jvm.library", version = "unspecified" }
+notes-kmp-library = { id = "notes.kmp.library", version = "unspecified" }
 notes-productflavors = { id = "notes.productflavors", version = "unspecified" }
 notes-buildtypes = { id = "notes.buildtypes", version = "unspecified" }
 notes-versioning = { id = "notes.versioning", version = "unspecified" }

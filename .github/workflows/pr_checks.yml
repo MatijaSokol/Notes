@@ -72,7 +72,7 @@ jobs:
       - uses: ./.github/actions/setup-build
 
       - name: Unit tests
-        run: ./gradlew composeApp:test shared:test server:test --continue --stacktrace
+        run: ./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test --continue --stacktrace
 
       - name: Upload unit test reports
         if: always()

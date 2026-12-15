@@ -1,5 +1,5 @@
 pluginManagement {
-  includeBuild("build-logic")
+    includeBuild("build-logic")
     repositories {
         google {
             mavenContent {
@@ -29,4 +29,4 @@ dependencyResolutionManagement {
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 rootProject.name = "Notes"
-include("composeApp", "server", "shared")
+include("androidApp", "server", "shared")
