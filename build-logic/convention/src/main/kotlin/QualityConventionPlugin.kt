@@ -25,121 +25,121 @@ import java.io.File
 
 class QualityConventionPlugin : Plugin<Project> {
 
-  override fun apply(project: Project) {
-    with(project) {
-      val quality = createQualityExtension()
-      registerKtlintTasks(quality)
-      configureDetekt()
-    }
-  }
-
-  private fun Project.createQualityExtension(): QualityExtension =
-    extensions.create<QualityExtension>("notesQuality").apply {
-      kotlinSources.from(
-        fileTree("src") { include("**/*.kt", "**/*.kts") },
-        fileTree(projectDir) { include("*.kts") },
-      )
+    override fun apply(project: Project) {
+        with(project) {
+            val quality = createQualityExtension()
+            registerKtlintTasks(quality)
+            configureDetekt()
+        }
     }
 
-  private fun Project.registerKtlintTasks(quality: QualityExtension) {
-    val ktlintClasspath = createKtlintConfiguration()
-    val editorConfig = rootDir.resolve(".editorconfig")
-    val htmlReport = layout.buildDirectory.file("reports/ktlint/ktlint.html")
+    private fun Project.createQualityExtension(): QualityExtension =
+        extensions.create<QualityExtension>("notesQuality").apply {
+            kotlinSources.from(
+                fileTree("src") { include("**/*.kt", "**/*.kts") },
+                fileTree(projectDir) { include("*.kts") },
+            )
+        }
 
-    tasks.register<JavaExec>("ktlintCheck") {
-      group = "verification"
-      description = "Runs ktlint on the module's Kotlin sources and Gradle scripts."
-      configureKtlint(ktlintClasspath, quality.kotlinSources, editorConfig)
-      args("--reporter=plain", "--reporter=html,output=${htmlReport.get().asFile}")
-      outputs.file(htmlReport)
-      outputs.cacheIf { true }
+    private fun Project.registerKtlintTasks(quality: QualityExtension) {
+        val ktlintClasspath = createKtlintConfiguration()
+        val editorConfig = rootDir.resolve(".editorconfig")
+        val htmlReport = layout.buildDirectory.file("reports/ktlint/ktlint.html")
+
+        tasks.register<JavaExec>("ktlintCheck") {
+            group = "verification"
+            description = "Runs ktlint on the module's Kotlin sources and Gradle scripts."
+            configureKtlint(ktlintClasspath, quality.kotlinSources, editorConfig)
+            args("--reporter=plain", "--reporter=html,output=${htmlReport.get().asFile}")
+            outputs.file(htmlReport)
+            outputs.cacheIf { true }
+        }
+
+        tasks.register<JavaExec>("ktlintFormat") {
+            group = "formatting"
+            description = "Formats the module's Kotlin sources and Gradle scripts with ktlint."
+            configureKtlint(ktlintClasspath, quality.kotlinSources, editorConfig)
+            args("--format")
+        }
     }
 
-    tasks.register<JavaExec>("ktlintFormat") {
-      group = "formatting"
-      description = "Formats the module's Kotlin sources and Gradle scripts with ktlint."
-      configureKtlint(ktlintClasspath, quality.kotlinSources, editorConfig)
-      args("--format")
+    private fun Project.createKtlintConfiguration(): FileCollection {
+        // Without these attributes, Gradle can't pick a variant of the CLI's guava and caffeine dependencies.
+        val ktlintCli = configurations.create("ktlintCli") {
+            isCanBeConsumed = false
+            isCanBeResolved = true
+            attributes {
+                attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+                attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+                attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+                attribute(
+                    TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE,
+                    objects.named(TargetJvmEnvironment.STANDARD_JVM),
+                )
+            }
+        }
+        dependencies.add(ktlintCli.name, libs.ktlint.cli)
+        return ktlintCli
     }
-  }
 
-  private fun Project.createKtlintConfiguration(): FileCollection {
-    // Without these attributes, Gradle can't pick a variant of the CLI's guava and caffeine dependencies.
-    val ktlintCli = configurations.create("ktlintCli") {
-      isCanBeConsumed = false
-      isCanBeResolved = true
-      attributes {
-        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
-        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
-        attribute(
-          TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE,
-          objects.named(TargetJvmEnvironment.STANDARD_JVM),
+    private fun JavaExec.configureKtlint(classpath: FileCollection, sources: FileCollection, editorConfig: File) {
+        this.classpath = classpath
+        mainClass.set("io.github.ktlint.core.Main")
+        workingDir = editorConfig.parentFile
+        // The Kotlin compiler embedded in ktlint reflects into java.lang.
+        jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED")
+        inputs.file(editorConfig).withPathSensitivity(PathSensitivity.RELATIVE)
+        argumentProviders.add(
+            project.objects.newInstance<KtlintSources>().apply {
+                files.from(sources)
+                rootDir = workingDir
+            },
         )
-      }
-    }
-    dependencies.add(ktlintCli.name, libs.ktlint.cli)
-    return ktlintCli
-  }
-
-  private fun JavaExec.configureKtlint(classpath: FileCollection, sources: FileCollection, editorConfig: File) {
-    this.classpath = classpath
-    mainClass.set("io.github.ktlint.core.Main")
-    workingDir = editorConfig.parentFile
-    // The Kotlin compiler embedded in ktlint reflects into java.lang.
-    jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED")
-    inputs.file(editorConfig).withPathSensitivity(PathSensitivity.RELATIVE)
-    argumentProviders.add(
-      project.objects.newInstance<KtlintSources>().apply {
-        files.from(sources)
-        rootDir = workingDir
-      },
-    )
-    // Without file arguments, ktlint would lint everything under the working directory (the repository root).
-    onlyIf("the module has Kotlin sources") { !sources.isEmpty }
-  }
-
-  private fun Project.configureDetekt() {
-    pluginManager.apply(libs.plugins.detekt)
-
-    extensions.configure<DetektExtension> {
-      buildUponDefaultConfig = true
-      config.setFrom(files("$rootDir/quality/detekt.yml"))
+        // Without file arguments, ktlint would lint everything under the working directory (the repository root).
+        onlyIf("the module has Kotlin sources") { !sources.isEmpty }
     }
 
-    tasks.withType(Detekt::class.java).configureEach {
-      reports {
-        html.required.set(true)
-        txt.required.set(true)
-        xml.required.set(true)
-      }
-    }
+    private fun Project.configureDetekt() {
+        pluginManager.apply(libs.plugins.detekt)
 
-    dependencies {
-      detektPlugins(libs.detekt.compose.rules)
+        extensions.configure<DetektExtension> {
+            buildUponDefaultConfig = true
+            config.setFrom(files("$rootDir/quality/detekt.yml"))
+        }
+
+        tasks.withType(Detekt::class.java).configureEach {
+            reports {
+                html.required.set(true)
+                txt.required.set(true)
+                xml.required.set(true)
+            }
+        }
+
+        dependencies {
+            detektPlugins(libs.detekt.compose.rules)
+        }
     }
-  }
 }
 
 abstract class QualityExtension {
 
-  /**
-   * Kotlin sources and scripts checked by ktlint: by default every `*.kt` and `*.kts` file under `src`, plus the
-   * module's own Gradle scripts.
-   */
-  abstract val kotlinSources: ConfigurableFileCollection
+    /**
+     * Kotlin sources and scripts checked by ktlint: by default every `*.kt` and `*.kts` file under `src`, plus the
+     * module's own Gradle scripts.
+     */
+    abstract val kotlinSources: ConfigurableFileCollection
 }
 
 /** Passes ktlint its files relative to the repository root, so its output paths are short and clickable. */
 abstract class KtlintSources : CommandLineArgumentProvider {
 
-  @get:InputFiles
-  @get:IgnoreEmptyDirectories
-  @get:PathSensitive(PathSensitivity.RELATIVE)
-  abstract val files: ConfigurableFileCollection
+    @get:InputFiles
+    @get:IgnoreEmptyDirectories
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val files: ConfigurableFileCollection
 
-  @get:Internal
-  lateinit var rootDir: File
+    @get:Internal
+    lateinit var rootDir: File
 
-  override fun asArguments(): Iterable<String> = files.files.map { it.relativeTo(rootDir).invariantSeparatorsPath }
+    override fun asArguments(): Iterable<String> = files.files.map { it.relativeTo(rootDir).invariantSeparatorsPath }
 }

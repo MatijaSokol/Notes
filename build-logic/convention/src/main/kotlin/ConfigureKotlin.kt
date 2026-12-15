@@ -13,31 +13,31 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
  * Kotlin is compiled by AGP's built-in Kotlin support, so no Kotlin Android plugin is applied.
  */
 internal fun Project.configureKotlinAndroid(applicationExtension: ApplicationExtension) {
-  val sourceTarget = javaVersion
-  val bytecodeTarget = jvmTarget
+    val sourceTarget = javaVersion
+    val bytecodeTarget = jvmTarget
 
-  applicationExtension.apply {
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    applicationExtension.apply {
+        compileSdk = libs.versions.compileSdk.get().toInt()
 
-    defaultConfig {
-      minSdk = libs.versions.minSdk.get().toInt()
+        defaultConfig {
+            minSdk = libs.versions.minSdk.get().toInt()
+        }
+
+        compileOptions {
+            sourceCompatibility = sourceTarget
+            targetCompatibility = sourceTarget
+            isCoreLibraryDesugaringEnabled = true
+        }
     }
 
-    compileOptions {
-      sourceCompatibility = sourceTarget
-      targetCompatibility = sourceTarget
-      isCoreLibraryDesugaringEnabled = true
-    }
-  }
+    dependencies.add("coreLibraryDesugaring", libs.core.library.desugaring)
 
-  dependencies.add("coreLibraryDesugaring", libs.core.library.desugaring)
-
-  tasks.withType<KotlinJvmCompile>().configureEach {
-    compilerOptions {
-      jvmTarget.set(bytecodeTarget)
-      allWarningsAsErrors.set(true)
+    tasks.withType<KotlinJvmCompile>().configureEach {
+        compilerOptions {
+            jvmTarget.set(bytecodeTarget)
+            allWarningsAsErrors.set(true)
+        }
     }
-  }
 }
 
 /**
@@ -45,26 +45,26 @@ internal fun Project.configureKotlinAndroid(applicationExtension: ApplicationExt
  * of every JVM-based Kotlin Multiplatform target (Android and JVM).
  */
 internal fun Project.configureKotlinMultiplatform() {
-  val bytecodeTarget = jvmTarget
+    val bytecodeTarget = jvmTarget
 
-  extensions.configure<KotlinMultiplatformExtension> {
-    compilerOptions {
-      allWarningsAsErrors.set(true)
+    extensions.configure<KotlinMultiplatformExtension> {
+        compilerOptions {
+            allWarningsAsErrors.set(true)
+        }
+
+        (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryTarget>("android") {
+            compileSdk = libs.versions.compileSdk.get().toInt()
+            minSdk = libs.versions.minSdk.get().toInt()
+
+            compilerOptions {
+                jvmTarget.set(bytecodeTarget)
+            }
+        }
+
+        targets.withType<KotlinJvmTarget>().configureEach {
+            compilerOptions {
+                jvmTarget.set(bytecodeTarget)
+            }
+        }
     }
-
-    (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryTarget>("android") {
-      compileSdk = libs.versions.compileSdk.get().toInt()
-      minSdk = libs.versions.minSdk.get().toInt()
-
-      compilerOptions {
-        jvmTarget.set(bytecodeTarget)
-      }
-    }
-
-    targets.withType<KotlinJvmTarget>().configureEach {
-      compilerOptions {
-        jvmTarget.set(bytecodeTarget)
-      }
-    }
-  }
 }
