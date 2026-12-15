@@ -25,7 +25,6 @@ dependencies {
   compileOnly(libs.kotlin.gradlePlugin)
   compileOnly(libs.detekt.gradlePlugin)
   compileOnly(libs.ktlint.gradlePlugin)
-  compileOnly(libs.kotlin.compose.compiler.gradlePlugin)
 
   // used for type safe access to version catalog
   compileOnly(files(libs.javaClass.superclass.protectionDomain.codeSource.location))
@@ -38,21 +37,9 @@ gradlePlugin {
       id = "notes.android.application"
       implementationClass = "AndroidApplicationConventionPlugin"
     }
-    register("androidApplicationComposePlugin") {
-      id = "notes.android.application.compose"
-      implementationClass = "AndroidApplicationComposeConventionPlugin"
-    }
-    register("androidLibraryPlugin") {
-      id = "notes.android.library"
-      implementationClass = "AndroidLibraryConventionPlugin"
-    }
-    register("androidLibraryComposePlugin") {
-      id = "notes.android.library.compose"
-      implementationClass = "AndroidLibraryComposeConventionPlugin"
-    }
-    register("jvmLibraryPlugin") {
-      id = "notes.jvm.library"
-      implementationClass = "JvmLibraryConventionPlugin"
+    register("kmpLibraryPlugin") {
+      id = "notes.kmp.library"
+      implementationClass = "KmpLibraryConventionPlugin"
     }
     register("versioningPlugin") {
       id = "notes.versioning"

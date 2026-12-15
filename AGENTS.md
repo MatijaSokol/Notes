@@ -6,19 +6,26 @@ same rules; add or change rules here, not in `CLAUDE.md`.
 ## Project Structure
 
 Notes is a Kotlin Multiplatform project targeting Android, iOS, and a JVM server. Gradle includes the
-`composeApp`, `shared`, and `server` modules; `iosApp` is the Xcode host project.
+`androidApp`, `shared`, and `server` modules; `iosApp` is the Xcode host project.
 
-- `composeApp`: Compose Multiplatform UI and presentation code. Shared UI lives in `src/commonMain`; Android and
-  iOS entry points and platform implementations live in their respective source sets. This module also packages the
-  Android application with `dev` and `prod` product flavors.
-- `shared`: Code shared by the clients and server, including models, API contracts, networking, authentication, and
-  SQLDelight client persistence. `clientMain` is shared by Android and iOS, while `serverMain` feeds the JVM target.
+- `androidApp`: Android application module (AGP built-in Kotlin, no Kotlin Multiplatform). It owns the application
+  ID, `dev` and `prod` product flavors, build types, signing, the manifest, Android resources, and the Android entry
+  points (`App`, `MainActivity`), and depends on `shared`.
+- `shared`: Kotlin Multiplatform library (`com.android.kotlin.multiplatform.library` for Android) with code shared by
+  the clients and server: models, API contracts, networking, authentication, SQLDelight client persistence, and the
+  Compose Multiplatform UI. `clientMain` (Android and iOS) holds the mobile UI, presentation code, Compose resources,
+  and mobile-only dependencies; `serverMain` feeds the JVM target and must never see Compose or other client
+  dependencies. It also produces the `Shared` iOS framework.
 - `server`: Ktor/Netty JVM backend. It depends on `shared` and contains server routes, services, Firebase
   authentication, PostgreSQL/H2 access, and the server SQLDelight database.
 - `iosApp`: SwiftUI application shell. Open this directory in Xcode to run iOS; it initializes Firebase and embeds the
-  framework produced by `composeApp`.
-- `build-logic`: Gradle convention plugins for Java/Kotlin configuration, Android flavors and build types, quality
-  checks, and versioning.
+  `Shared` framework through `:shared:embedAndSignAppleFrameworkForXcode`.
+- `build-logic`: Gradle convention plugins for the Android application and Kotlin Multiplatform library modules,
+  Android flavors and build types, quality checks, and versioning.
+
+The Compose plugin always generates the `Res` class and expect resource collectors into `commonMain`.
+`shared/build.gradle.kts` moves that generated code to `clientMain` and drops the JVM collectors so the server never
+compiles against Compose; keep that block when changing Compose resources or upgrading Compose.
 
 Keep platform-independent code in the narrowest applicable shared source set. Use `androidMain` or `iosMain` only
 when an implementation genuinely depends on that platform.
@@ -38,7 +45,7 @@ Run the checks relevant to a change. Before submitting broad changes, mirror the
 ./gradlew ktlintCheck detekt --continue --stacktrace
 ./gradlew assembleProdRelease --stacktrace
 ./gradlew :server:build --stacktrace
-./gradlew composeApp:test shared:test server:test --continue --stacktrace
+./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test --continue --stacktrace
 ```
 
 - Every Gradle CI job (`pr_checks.yml` and `distribute_release_prod_apk_artifact.yml`) checks out the repository and
@@ -49,7 +56,7 @@ Run the checks relevant to a change. Before submitting broad changes, mirror the
   environment variables described below. Only the Android build job receives them; the other PR checks use no
   secrets.
 - `:server:build` includes server compilation and tests. For targeted validation, run the per-module test tasks
-  individually, for example `./gradlew shared:test --stacktrace`.
+  individually, for example `./gradlew shared:jvmTest --stacktrace`.
 - Run `./gradlew ktlintFormat` only when intentionally formatting Kotlin sources, then inspect its changes before
   keeping them.
 
@@ -71,14 +78,12 @@ build output.
 
 ## Android Network Security
 
-- Debug builds allow cleartext traffic and trust user-installed CAs (`composeApp/src/androidDebug/AndroidManifest.xml` +
-  `composeApp/src/androidDebug/res/xml/network_security_config.xml`, user CAs inside `<debug-overrides>` on top of
-  system CAs), so the app can reach a local HTTP server and Charles Proxy, Proxyman or mitmproxy can decrypt its
+- Debug builds allow cleartext traffic and trust user-installed CAs (`androidApp/src/debug/AndroidManifest.xml` +
+  `androidApp/src/debug/res/xml/network_security_config.xml`, user CAs inside `<debug-overrides>` on top of system
+  CAs), so the app can reach a local HTTP server and Charles Proxy, Proxyman or mitmproxy can decrypt its
   traffic. Release builds keep `android:usesCleartextTraffic="false"` and default trust, so they reject HTTP and fail
   TLS through a proxy, which is expected.
-- Keep this config in `androidDebug`; never move it to `androidMain`, and don't add certificate pinning here.
-- Kotlin Multiplatform remaps the debug manifest too late for AGP, so `composeApp/build.gradle.kts` sets its path
-  explicitly; keep that line when moving or renaming the file.
+- Keep this config in the `debug` source set; never move it to `main`, and don't add certificate pinning here.
 
 ## Style And Generated Code
 
