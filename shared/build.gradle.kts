@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
 
@@ -19,6 +20,20 @@ kotlin {
                 "-Xexpect-actual-classes",
             ),
         )
+    }
+
+    // Extends the default hierarchy (iosMain, appleMain, nativeMain, ...) with clientMain for the mobile targets
+    // and serverMain for the server (JVM) target.
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("client") {
+                // withAndroidTarget() matches only the legacy Android target, not the AGP 9 KMP one
+                withCompilations { it.platformType == KotlinPlatformType.androidJvm }
+                group("ios") { withIos() }
+            }
+            group("server") { withJvm() }
+        }
     }
 
     jvm()
@@ -67,57 +82,39 @@ kotlin {
             implementation(libs.firebase)
         }
 
-        val clientMain by creating {
-            dependsOn(commonMain.get())
-            dependencies {
-                implementation(libs.sqldelight.coroutines)
+        named("clientMain").dependencies {
+            implementation(libs.sqldelight.coroutines)
 
-                implementation(libs.compose.runtime)
-                implementation(libs.compose.foundation)
-                implementation(libs.compose.material3)
-                implementation(libs.compose.ui)
-                implementation(libs.compose.components.resources)
-                implementation(libs.compose.components.ui.tooling.preview)
-                implementation(libs.compose.material.icons.extended)
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.material3)
+            implementation(libs.compose.ui)
+            implementation(libs.compose.components.resources)
+            implementation(libs.compose.components.ui.tooling.preview)
+            implementation(libs.compose.material.icons.extended)
 
-                implementation(libs.compose.navigation)
+            implementation(libs.compose.navigation)
 
-                implementation(libs.kotlinx.serialization)
-                implementation(libs.kotlinx.collections)
-                implementation(libs.kotlinx.datetime)
+            implementation(libs.kotlinx.serialization)
+            implementation(libs.kotlinx.collections)
+            implementation(libs.kotlinx.datetime)
 
-                implementation(libs.koin.compose)
-                implementation(libs.koin.compose.viewmodel)
-                implementation(libs.koin.compose.viewmodel.navigation)
+            implementation(libs.koin.compose)
+            implementation(libs.koin.compose.viewmodel)
+            implementation(libs.koin.compose.viewmodel.navigation)
 
-                api(libs.bundles.arrow)
-            }
+            api(libs.bundles.arrow)
         }
 
-        val serverMain by creating {
-            dependsOn(commonMain.get())
+        androidMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
+            implementation(libs.sqldelight.driver.android)
         }
 
-        androidMain {
-            dependsOn(clientMain)
-            dependencies {
-                implementation(libs.ktor.client.okhttp)
-                implementation(libs.sqldelight.driver.android)
-            }
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+            implementation(libs.sqldelight.driver.native)
         }
-
-        iosMain {
-            dependsOn(clientMain)
-            dependencies {
-                implementation(libs.ktor.client.darwin)
-                implementation(libs.sqldelight.driver.native)
-            }
-        }
-
-        iosArm64Main { dependsOn(iosMain.get()) }
-        iosSimulatorArm64Main { dependsOn(iosMain.get()) }
-
-        jvmMain { dependsOn(serverMain) }
     }
 }
 
