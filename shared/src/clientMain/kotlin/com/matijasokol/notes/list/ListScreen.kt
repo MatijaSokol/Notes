@@ -129,12 +129,6 @@ private fun NoteItem(
 ) {
     ListItem(
         modifier = modifier,
-        headlineContent = {
-            Text(
-                text = note.title,
-                modifier = Modifier.withSharedBounds(buildSharedElementKeyTitle(note.id)),
-            )
-        },
         supportingContent = { Text(text = note.text) },
         trailingContent = {
             Column(
@@ -152,7 +146,12 @@ private fun NoteItem(
             }
         },
         colors = ListItemDefaults.colors(containerColor = Color.LightGray),
-    )
+    ) {
+        Text(
+            text = note.title,
+            modifier = Modifier.withSharedBounds(buildSharedElementKeyTitle(note.id)),
+        )
+    }
 }
 
 @Composable
