@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -22,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.matijasokol.notes.ui.components.rememberReportingTextFieldState
 import com.matijasokol.notes.ui.components.withSharedBounds
 import com.matijasokol.notes.ui.sharedelement.SHARED_ELEMENT_KEY_FAB
 import com.matijasokol.notes.ui.sharedelement.buildSharedElementKeyContent
@@ -57,9 +59,8 @@ fun DetailsScreen(
                 .background(color = Color.LightGray),
         ) {
             BasicTextField(
-                value = state.text,
+                state = rememberReportingTextFieldState(state.text) { onEvent(NoteDetailsEvent.OnTextChanged(it)) },
                 readOnly = state.saveActive,
-                onValueChange = { onEvent(NoteDetailsEvent.OnTextChanged(it)) },
                 modifier = Modifier.fillMaxSize().padding(16.dp),
             )
         }
@@ -73,14 +74,13 @@ private fun DetailsTopAppBar(
     onBackClick: () -> Unit,
     onSaveClick: () -> Unit,
 ) {
-    val title = state.title
+    val titleState = rememberReportingTextFieldState(state.title, onTitleChange)
     val noteId = state.noteId
     TopAppBar(
         title = {
             BasicTextField(
-                value = title,
-                onValueChange = onTitleChange,
-                singleLine = true,
+                state = titleState,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(
@@ -89,8 +89,8 @@ private fun DetailsTopAppBar(
                             false -> Modifier
                         },
                     ),
-                decorationBox = { innerTextField ->
-                    if (title.isNotEmpty()) {
+                decorator = { innerTextField ->
+                    if (titleState.text.isNotEmpty()) {
                         innerTextField()
                     } else {
                         Text(state.titleLabel)
