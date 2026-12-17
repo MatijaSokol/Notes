@@ -54,7 +54,7 @@ class NoteServiceImpl(
     override suspend fun update(noteDto: NoteDto, userEmail: String): Either<ServerError, NoteDto> = either {
         val note = noteDto.toNoteOrError().bind()
 
-        ensureUser(
+        val _ = ensureUser(
             userEmail = Email(userEmail, "UserEmail").errorAsIncorrectInput().bind(),
             noteId = note.id,
         ).bind()
@@ -69,7 +69,7 @@ class NoteServiceImpl(
     }
 
     override suspend fun delete(noteId: String, userEmail: String): Either<ServerError, Unit> = either {
-        ensureUser(
+        val _ = ensureUser(
             userEmail = Email(userEmail, "UserEmail").errorAsIncorrectInput().bind(),
             noteId = Uuid(noteId, "NoteId").errorAsIncorrectInput().bind(),
         ).bind()
@@ -86,7 +86,7 @@ class NoteServiceImpl(
     }
 
     override suspend fun getNote(noteId: String, userEmail: String): Either<ServerError, NoteDto> = either {
-        ensureUser(
+        val _ = ensureUser(
             userEmail = Email(userEmail, "UserEmail").errorAsIncorrectInput().bind(),
             noteId = Uuid(noteId, "NoteId").errorAsIncorrectInput().bind(),
         ).bind()

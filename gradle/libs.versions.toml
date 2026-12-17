@@ -13,19 +13,19 @@ androidxActivityCompose = "1.13.0"
 androidxSplash = "1.2.0"
 agp = "9.4.0"
 coreLibraryDesugaring = "2.1.5"
-googleServices = "4.5.0"
+googleServices = "4.6.0"
 
 # Kotlin
-kotlin = "2.4.20"
-kotlinxSerialization = "1.11.0"
+kotlin = "2.5.0"
+kotlinxSerialization = "1.13.0"
 kotlinxCollections = "0.5.2"
 kotlinxDatetime = "0.8.0"
 
 # Compose
-composeMultiplatform = "1.12.0"
-composeMaterial3 = "1.9.0"
-composeNavigation = "2.9.2"
-composeLifecycle = "2.9.6"
+composeMultiplatform = "1.13.0"
+composeMaterial3 = "1.13.0"
+composeNavigation = "2.10.0"
+composeLifecycle = "2.11.0"
 composeMaterialIcons = "1.7.3"
 
 # Shared
@@ -35,16 +35,16 @@ junit = "6.1.3"
 kluent = "1.73"
 detektCompose = "0.4.28"
 koin = "4.2.2"
-arrow = "2.2.3"
-sqldelight = "2.3.2"
-firebaseGitLive = "2.7.0"
+arrow = "2.3.0.1"
+sqldelight = "2.4.1"
+firebaseGitLive = "2.8.0"
 
 # Server
-ktor = "3.5.2"
-logback = "1.6.3"
-postgresql = "42.7.13"
-h2-version = "2.5.250"
-firebaseAdmin = "9.7.0"
+ktor = "3.6.2"
+logback = "1.6.8"
+postgresql = "42.7.15"
+h2-version = "2.5.252"
+firebaseAdmin = "9.12.0"
 hikari = "7.1.0"
 
 [libraries]
