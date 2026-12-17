@@ -11,7 +11,7 @@ targetSdk = "37"
 
 androidxActivityCompose = "1.13.0"
 androidxSplash = "1.2.0"
-agp = "9.4.0"
+agp = "9.5.3"
 coreLibraryDesugaring = "2.1.5"
 googleServices = "4.6.0"
 
