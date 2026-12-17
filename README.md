@@ -11,7 +11,7 @@ Notes is in progress KMP application which targets are:
 - CI/CD: [GitHub Actions](https://github.com/MatijaSokol/Notes/actions)
 - [Arrow](https://arrow-kt.io/) for error handling
 - [Firebase](https://firebase.google.com/docs/auth) for authentication
-- [SQLDelight](https://sqldelight.github.io/sqldelight/2.0.2/): Typesafe Kotlin APIs for SQL database
+- [SQLDelight](https://sqldelight.github.io/sqldelight/): Typesafe Kotlin APIs for SQL database
 - [Coroutines](https://github.com/Kotlin/kotlinx.coroutines) + [Flow](https://kotlinlang.org/docs/flow.html) for asynchronous
 - [Koin](https://insert-koin.io/) for dependency injection
 - [Ktor](https://ktor.io/) for networking (server + client)
