@@ -17,7 +17,11 @@ internal fun Project.configureKotlinAndroid(applicationExtension: ApplicationExt
     val bytecodeTarget = jvmTarget
 
     applicationExtension.apply {
-        compileSdk = libs.versions.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+            }
+        }
 
         defaultConfig {
             minSdk = libs.versions.minSdk.get().toInt()
@@ -53,7 +57,11 @@ internal fun Project.configureKotlinMultiplatform() {
         }
 
         (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryTarget>("android") {
-            compileSdk = libs.versions.compileSdk.get().toInt()
+            compileSdk {
+                version = release(libs.versions.compileSdk.get().toInt()) {
+                    minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+                }
+            }
             minSdk = libs.versions.minSdk.get().toInt()
 
             compilerOptions {

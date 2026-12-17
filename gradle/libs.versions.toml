@@ -4,6 +4,8 @@ java = "21"
 
 # Android
 compileSdk = "37"
+# Minor API level of compileSdk (37.2). targetSdk only accepts whole API levels.
+compileSdkMinor = "2"
 minSdk = "24"
 targetSdk = "37"
 
