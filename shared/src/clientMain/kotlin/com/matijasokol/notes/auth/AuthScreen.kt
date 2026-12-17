@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -53,14 +54,16 @@ fun AuthScreen(
                 labelValue = state.emailLabel,
             )
 
-            PasswordTextField(
-                value = state.password,
-                modifier = Modifier.fillMaxWidth(),
-                onValueChange = { onEvent(AuthEvent.PasswordChanged(state.authType, it)) },
-                valueVisible = state.passwordVisible,
-                onValueVisibleToggle = { onEvent(AuthEvent.TogglePasswordVisibility) },
-                labelValue = state.passwordLabel,
-            )
+            key(state.authType) {
+                PasswordTextField(
+                    initialValue = state.password,
+                    modifier = Modifier.fillMaxWidth(),
+                    onValueChange = { onEvent(AuthEvent.PasswordChanged(state.authType, it)) },
+                    valueVisible = state.passwordVisible,
+                    onValueVisibleToggle = { onEvent(AuthEvent.TogglePasswordVisibility) },
+                    labelValue = state.passwordLabel,
+                )
+            }
 
             Spacer(modifier = Modifier.weight(1f))
 
