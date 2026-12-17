@@ -94,7 +94,7 @@ kotlin {
             implementation(libs.compose.components.ui.tooling.preview)
             implementation(libs.compose.material.icons.extended)
 
-            implementation(libs.compose.navigation)
+            api(libs.compose.navigation)
 
             implementation(libs.kotlinx.serialization)
             implementation(libs.kotlinx.collections)
