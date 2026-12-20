@@ -83,6 +83,11 @@ jobs:
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: konan-${{ runner.os }}-
 
+      # The iOS test executable can't link (see shared/build.gradle.kts), so only compile the test sources: this
+      # catches commonTest and clientTest code that builds on the JVM but not on iOS.
+      - name: Compile iOS test sources
+        run: ./gradlew :shared:compileTestKotlinIosSimulatorArm64 --stacktrace
+
       # The iosApp build phase runs :shared:embedAndSignAppleFrameworkForXcode, so this also builds and embeds the
       # Kotlin framework. Only the arm64 simulator slice is configured in Gradle; no signing is needed.
       - name: Build iOS app

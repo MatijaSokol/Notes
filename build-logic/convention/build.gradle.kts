@@ -34,7 +34,7 @@ dependencies {
     // used for type safe access to version catalog
     compileOnly(files(libs.javaClass.superclass.protectionDomain.codeSource.location))
 
-    testImplementation(libs.kluent)
+    testImplementation(libs.kotest.assertions.core)
 }
 
 gradlePlugin {
@@ -46,6 +46,10 @@ gradlePlugin {
         register("kmpLibraryPlugin") {
             id = "notes.kmp.library"
             implementationClass = "KmpLibraryConventionPlugin"
+        }
+        register("jvmLibraryPlugin") {
+            id = "notes.jvm.library"
+            implementationClass = "JvmLibraryConventionPlugin"
         }
         register("versioningPlugin") {
             id = "notes.versioning"

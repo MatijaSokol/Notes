@@ -1,4 +1,3 @@
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
 
@@ -8,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.compose.compiler)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.sqldelight)
+    alias(libs.plugins.mokkery)
 }
 
 kotlin {
@@ -22,20 +22,7 @@ kotlin {
         )
     }
 
-    // Extends the default hierarchy (iosMain, appleMain, nativeMain, ...) with clientMain for the mobile targets
-    // and serverMain for the server (JVM) target.
-    @OptIn(ExperimentalKotlinGradlePluginApi::class)
-    applyDefaultHierarchyTemplate {
-        common {
-            group("client") {
-                // withAndroidTarget() matches only the legacy Android target, not the AGP 9 KMP one
-                withCompilations { it.platformType == KotlinPlatformType.androidJvm }
-                group("ios") { withIos() }
-            }
-            group("server") { withJvm() }
-        }
-    }
-
+    // notes.kmp.library adds clientMain (Android and iOS) and serverMain (JVM) to the default hierarchy.
     jvm()
 
     android {
@@ -81,6 +68,10 @@ kotlin {
             implementation(libs.koin.core)
 
             implementation(libs.firebase)
+        }
+
+        commonTest.dependencies {
+            implementation(projects.test)
         }
 
         named("clientMain").dependencies {
@@ -150,6 +141,12 @@ kotlin.sourceSets {
 }
 
 tasks.matching { it.name == "generateActualResourceCollectorsForJvmMain" }.configureEach {
+    enabled = false
+}
+
+// The iOS test executable can't link: GitLive Firebase needs the native FirebaseCore framework, which only the Xcode
+// app provides. The iOS test sources are still compiled; only linking and running them are skipped.
+tasks.matching { it.name == "linkDebugTestIosSimulatorArm64" || it.name == "iosSimulatorArm64Test" }.configureEach {
     enabled = false
 }
 
