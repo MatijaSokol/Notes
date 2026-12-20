@@ -2,6 +2,8 @@ import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
+import org.gradle.api.plugins.JavaPluginExtension
+import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
@@ -45,8 +47,8 @@ internal fun Project.configureKotlinAndroid(applicationExtension: ApplicationExt
 }
 
 /**
- * Configure the Android SDK levels of the `com.android.kotlin.multiplatform.library` target and the bytecode target
- * of every JVM-based Kotlin Multiplatform target (Android and JVM).
+ * Configure the Android SDK levels of the `com.android.kotlin.multiplatform.library` target, the bytecode target
+ * of every JVM-based Kotlin Multiplatform target (Android and JVM), and the test libraries every target's tests use.
  */
 internal fun Project.configureKotlinMultiplatform() {
     val bytecodeTarget = jvmTarget
@@ -73,6 +75,39 @@ internal fun Project.configureKotlinMultiplatform() {
             compilerOptions {
                 jvmTarget.set(bytecodeTarget)
             }
+        }
+
+        sourceSets.named("commonTest").configure {
+            dependencies {
+                implementation(libs.kotlin.test)
+                implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.turbine)
+                implementation(libs.kotest.assertions.core)
+            }
+        }
+    }
+}
+
+/**
+ * Configure the Java/Kotlin bytecode target of a Kotlin/JVM module and run its tests on the JUnit Platform.
+ */
+internal fun Project.configureKotlinJvm() {
+    val sourceTarget = javaVersion
+    val bytecodeTarget = jvmTarget
+
+    extensions.configure<JavaPluginExtension> {
+        sourceCompatibility = sourceTarget
+        targetCompatibility = sourceTarget
+    }
+
+    tasks.withType<Test>().configureEach {
+        useJUnitPlatform()
+    }
+
+    tasks.withType<KotlinJvmCompile>().configureEach {
+        compilerOptions {
+            jvmTarget.set(bytecodeTarget)
+            allWarningsAsErrors.set(true)
         }
     }
 }

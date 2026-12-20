@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.kotlin.compose.compiler)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.sqldelight)
+    alias(libs.plugins.mokkery)
 }
 
 kotlin {
@@ -83,6 +84,10 @@ kotlin {
             implementation(libs.firebase)
         }
 
+        commonTest.dependencies {
+            implementation(projects.test)
+        }
+
         named("clientMain").dependencies {
             implementation(libs.sqldelight.coroutines)
 
@@ -150,6 +155,12 @@ kotlin.sourceSets {
 }
 
 tasks.matching { it.name == "generateActualResourceCollectorsForJvmMain" }.configureEach {
+    enabled = false
+}
+
+// The iOS test executable can't link: GitLive Firebase needs the native FirebaseCore framework, which only the Xcode
+// app provides. The iOS test sources are still compiled; only linking and running them are skipped.
+tasks.matching { it.name == "linkDebugTestIosSimulatorArm64" || it.name == "iosSimulatorArm64Test" }.configureEach {
     enabled = false
 }
 

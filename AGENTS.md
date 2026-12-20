@@ -6,7 +6,7 @@ same rules; add or change rules here, not in `CLAUDE.md`.
 ## Project Structure
 
 Notes is a Kotlin Multiplatform project targeting Android, iOS, and a JVM server. Gradle includes the
-`androidApp`, `shared`, `server`, and `quality` projects; `iosApp` is the Xcode host project.
+`androidApp`, `shared`, `server`, `test`, and `quality` projects; `iosApp` is the Xcode host project.
 
 - `androidApp`: Android application module (AGP built-in Kotlin, no Kotlin Multiplatform). It owns the application
   ID, `dev` and `prod` product flavors, build types, signing, the manifest, Android resources, and the Android entry
@@ -20,10 +20,12 @@ Notes is a Kotlin Multiplatform project targeting Android, iOS, and a JVM server
   authentication, PostgreSQL/H2 access, and the server SQLDelight database.
 - `iosApp`: SwiftUI application shell. Open this directory in Xcode to run iOS; it initializes Firebase and embeds the
   `Shared` framework through `:shared:embedAndSignAppleFrameworkForXcode`.
+- `test`: Kotlin Multiplatform library that holds the fakes, mocks and other helpers the tests share. Use it only as a
+  test dependency.
 - `quality`: no code of its own. It holds `detekt.yml` and applies the `notes.quality` checks to `build-logic` and the
   root Gradle scripts, which no module owns.
-- `build-logic`: Gradle convention plugins for the Android application and Kotlin Multiplatform library modules,
-  Android flavors and build types, quality checks, and versioning.
+- `build-logic`: Gradle convention plugins for the Android application, Kotlin Multiplatform library and Kotlin/JVM
+  (`notes.jvm.library`, used by `server`) modules, Android flavors and build types, quality checks, and versioning.
 
 The Compose plugin always generates the `Res` class and expect resource collectors into `commonMain`.
 `shared/build.gradle.kts` moves that generated code to `clientMain` and drops the JVM collectors so the server never
@@ -75,8 +77,8 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
 - `:server:build` includes server compilation and tests. For targeted validation, run the per-module test tasks
   individually, for example `./gradlew shared:jvmTest --stacktrace`.
 - Kotlin compiler warnings fail the build in every module, target and source set (`allWarningsAsErrors` in
-  `build-logic/convention/src/main/kotlin/ConfigureKotlin.kt` for `androidApp` and `shared`, including the iOS
-  compilations and framework links, and in `server/build.gradle.kts` for `server`). Fix the cause. If that isn't
+  `build-logic/convention/src/main/kotlin/ConfigureKotlin.kt` for `androidApp`, `shared` and the
+  `notes.jvm.library` modules, including the iOS compilations and framework links). Fix the cause. If that isn't
   possible yet, for example a deprecation from a Dependabot update, add `@Suppress("<WARNING_NAME>")` to the smallest
   declaration or expression with a comment saying why. Never suppress warnings for a whole module or source set.
 - `ktlintCheck`, `ktlintFormat`, `detekt` and `xmlFormatCheck` come from the `notes.quality` plugin, which every
@@ -100,6 +102,62 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   `./gradlew :androidApp:updateLintBaselineProdRelease` and check that the diff only removes entries.
 - Run `./gradlew ktlintFormat` only when intentionally formatting Kotlin sources, then inspect its changes before
   keeping them.
+
+## Testing
+
+- Every module asserts with Kotest's infix matchers (`kotest-assertions-core`): `actual shouldBe expected`,
+  `value.shouldBeNull()`, `flag.shouldBeTrue()`, `list.shouldBeEmpty()`. Don't use `kotlin.test` assertions
+  (`assertEquals`, ...) or other assertion libraries. Kotest assertions are multiplatform, so the same style works in
+  `shared` (including the iOS compilation) and in the JVM modules.
+- `shared` tests use `kotlin-test` for `@Test` (`kotlin.test.Test`), Kotest assertions, `kotlinx-coroutines-test` and
+  Turbine (`flow.test { awaitItem() }`). `configureKotlinMultiplatform` adds them to `commonTest`, so every test
+  source set has them. JUnit and MockK run only on the JVM; don't use them in `shared`.
+- Put a test in the narrowest test source set that sees the code under test: `commonTest` for `commonMain` code (runs
+  in `shared:jvmTest`, `shared:testAndroidHostTest` and the iOS compilation), `clientTest` for `clientMain` code (runs
+  in `shared:testAndroidHostTest`), `jvmTest` for server-only shared code.
+- The iOS test executable can't link because GitLive Firebase needs the native `FirebaseCore` framework, which only
+  the Xcode app provides. `shared/build.gradle.kts` therefore disables `linkDebugTestIosSimulatorArm64` and
+  `iosSimulatorArm64Test`; the iOS test sources are still compiled.
+- Use an existing fake from the `test` module if there is one; otherwise mock the dependency in the test. `shared`
+  tests use Mokkery (the `dev.mokkery` plugin in `shared/build.gradle.kts`): `mock<T>()`, `everySuspend { } returns`,
+  `verifySuspend { }`. Mokkery mocks are strict, so stub every call the code under test makes. It mocks only
+  interfaces and open classes, so build final classes (use cases such as `RegisterUser`, UI mappers, `ErrorMapper`) as
+  real instances on mocked dependencies. `server` tests use MockK, which also mocks final classes such as the
+  SQLDelight `NoteQueries`/`UserQueries`.
+- Put every reusable fake and mock in the `test` module (`com.matijasokol.notes.test`) so that all modules can use it;
+  don't keep per-module copies. Use the narrowest source set: `commonMain` for all tests, `clientMain` for helpers that
+  need `shared`'s client code, `jvmMain` for server helpers (the only one with MockK). It contains:
+  - `test.fakes`: `UUIDProviderFake` returns predictable UUIDs (`...0001`, `...0002`, ...). Give the code under test
+    its own new fake, and take a test's IDs from one test-side fake (`private val uuidProvider = UUIDProviderFake()`)
+    instead of writing them out: first the IDs the code will generate, in order, then the IDs the test passes in, so
+    they all differ. `DictionaryFake` (`clientMain`) returns the resource key it is asked for, so tests assert on
+    keys such as `Res.string.error_network.key`.
+  - `test.mocks` (`jvmMain`): `queryOf`, `queryOfList` and `executableQueryOf` mock SQLDelight queries;
+    `uniqueViolation` builds the PostgreSQL error for a duplicate record.
+  - `test.models`: `email()`, `nonEmpty()` and `timestamp()` build validated models; `authUser()` (`clientMain`)
+    builds an `AuthUser`.
+  - `test.coroutines`: `testAppDispatchers` keeps all work on the calling coroutine's dispatcher, so on `runTest`'s;
+    `TestDispatcher.asAppDispatchers()` builds `AppDispatchers` on one test dispatcher, e.g.
+    `StandardTestDispatcher(testScheduler).asAppDispatchers()`.
+- `runMainTest { }` (`shared`'s `clientTest`, `test.coroutines`) replaces `Dispatchers.Main` for `viewModelScope` code
+  and resets it after `runTest` returns.
+- Test a ViewModel's `state` (a `stateIn(WhileSubscribed)` flow) by collecting it with Turbine, calling
+  `advanceUntilIdle()` and checking `expectMostRecentItem()`; test `actions` with `actions.test { awaitItem() }`.
+  Create the ViewModel inside `runMainTest`, because `stateIn` starts a coroutine on `Dispatchers.Main`.
+- ViewModels take their navigation route as a constructor parameter (e.g. `NoteDetailsViewModel(destination:
+  Destination.Details, ...)`), passed from the nav entry with `koinViewModel(parameters = { parametersOf(
+  backStackEntry.toRoute<Destination.Details>()) })`. Don't read routes from `SavedStateHandle` in a ViewModel:
+  `toRoute` needs `android.os.Bundle`, which Android host tests don't have.
+- `server` tests (`./gradlew server:test`) use JUnit 6 (`org.junit.jupiter.api.Test`), Kotest assertions, MockK and
+  Ktor's `testApplication`. Install only the plugins a test needs (see `HTTPTest`); `Application.module` needs
+  Firebase credentials and a database. Use the query mocks and `testAppDispatchers` from the `test`
+  module for use cases that query the database.
+- Test dependency versions come from `gradle/libs.versions.toml`; JVM modules get JUnit through `junit-bom` and the
+  `jvm-test` bundle.
+- Name the object under test `sut`.
+- Name test methods `` `should RESULT when condition` ``: the expected result in capitals, then the condition, e.g.
+  `` `should RETURN NoteNotFoundById when note does not exist` ``. Keep type names (`NoteNotFoundById`) as written.
+  Rule-style tests (`build-logic`) state the rule instead, e.g. `` `two space indentation is reported` ``.
 
 ## Configuration And Secrets
 

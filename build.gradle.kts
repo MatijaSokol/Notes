@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.jetbrains.compose) apply false
     alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.sqldelight) apply false
+    alias(libs.plugins.mokkery) apply false
 }
 
 tasks.register<Delete>("clean") {
