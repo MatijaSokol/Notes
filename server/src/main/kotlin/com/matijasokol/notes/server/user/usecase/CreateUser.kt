@@ -1,6 +1,7 @@
 package com.matijasokol.notes.server.user.usecase
 
 import arrow.core.Either
+import com.matijasokol.notes.AppDispatchers
 import com.matijasokol.notes.core.models.Email
 import com.matijasokol.notes.domain.UUIDProvider
 import com.matijasokol.notes.server.UserEntity
@@ -13,6 +14,7 @@ import kotlin.uuid.toJavaUuid
 class CreateUser(
     private val userQueries: UserQueries,
     private val uuidProvider: UUIDProvider,
+    private val appDispatchers: AppDispatchers,
 ) {
 
     suspend operator fun invoke(
@@ -21,7 +23,7 @@ class CreateUser(
     ): Either<DatabaseError, UserEntity> {
         val dbId = id.toJavaUuid()
 
-        return databaseOperation {
+        return databaseOperation(appDispatchers) {
             userQueries.insert(
                 id = dbId,
                 email = email.value,

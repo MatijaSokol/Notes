@@ -2,6 +2,7 @@ package com.matijasokol.notes.server.note.usecase
 
 import arrow.core.Either
 import arrow.core.raise.either
+import com.matijasokol.notes.AppDispatchers
 import com.matijasokol.notes.core.models.NonEmptyString
 import com.matijasokol.notes.core.models.Timestamp
 import com.matijasokol.notes.core.models.value
@@ -12,7 +13,10 @@ import com.matijasokol.notes.server.database.databaseOperation
 import kotlin.uuid.Uuid
 import kotlin.uuid.toJavaUuid
 
-class UpdateNote(private val noteQueries: NoteQueries) {
+class UpdateNote(
+    private val noteQueries: NoteQueries,
+    private val appDispatchers: AppDispatchers,
+) {
 
     suspend operator fun invoke(
         id: Uuid,
@@ -23,7 +27,7 @@ class UpdateNote(private val noteQueries: NoteQueries) {
     ): Either<NoteError, NoteEntity> = either {
         val dbId = id.toJavaUuid()
 
-        val updatedId = databaseOperation {
+        val updatedId = databaseOperation(appDispatchers) {
             noteQueries.update(
                 title = title.value,
                 text = text.value,

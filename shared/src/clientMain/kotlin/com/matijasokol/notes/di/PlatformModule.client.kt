@@ -1,6 +1,5 @@
 package com.matijasokol.notes.di
 
-import com.matijasokol.notes.AppDispatchers
 import com.matijasokol.notes.client.ClientDatabase
 import com.matijasokol.notes.data.auth.FirebaseAuthProvider
 import com.matijasokol.notes.data.client.buildHttpClient
@@ -32,10 +31,6 @@ private val databaseModule = module {
     factoryOf(::NoteDaoImpl) bind NoteDao::class
 }
 
-private val coreModule = module {
-    factory { AppDispatchers() }
-}
-
 private val notesModule = module {
     factoryOf(::NotesRepositoryImpl) bind NotesRepository::class
 }
@@ -52,7 +47,6 @@ actual val platformModule = module {
     includes(
         networkModule,
         databaseModule,
-        coreModule,
         notesModule,
         userModule,
         clientModule,
