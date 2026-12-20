@@ -6,7 +6,7 @@ same rules; add or change rules here, not in `CLAUDE.md`.
 ## Project Structure
 
 Notes is a Kotlin Multiplatform project targeting Android, iOS, and a JVM server. Gradle includes the
-`androidApp`, `shared`, `server`, `test`, and `quality` projects; `iosApp` is the Xcode host project.
+`androidApp`, `shared`, `server`, `test`, `konsist`, and `quality` projects; `iosApp` is the Xcode host project.
 
 - `androidApp`: Android application module (AGP built-in Kotlin, no Kotlin Multiplatform). It owns the application
   ID, `dev` and `prod` product flavors, build types, signing, the manifest, Android resources, and the Android entry
@@ -22,6 +22,7 @@ Notes is a Kotlin Multiplatform project targeting Android, iOS, and a JVM server
   `Shared` framework through `:shared:embedAndSignAppleFrameworkForXcode`.
 - `test`: Kotlin Multiplatform library that holds the fakes, mocks and other helpers the tests share. Use it only as a
   test dependency.
+- `konsist`: Konsist architecture and naming tests that read every module's sources; it has no production code.
 - `quality`: no code of its own. It holds `detekt.yml` and applies the `notes.quality` checks to `build-logic` and the
   root Gradle scripts, which no module owns.
 - `build-logic`: Gradle convention plugins for the Android application, Kotlin Multiplatform library and Kotlin/JVM
@@ -57,8 +58,8 @@ Run the checks relevant to a change. Before submitting broad changes, mirror the
 ./gradlew ktlintCheck detekt xmlFormatCheck :androidApp:lintProdRelease --continue --stacktrace
 ./gradlew assembleProdRelease --stacktrace
 ./gradlew :server:build --stacktrace
-./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test :build-logic:convention:test \
-  --continue --stacktrace
+./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test konsist:test \
+  :build-logic:convention:test --continue --stacktrace
 xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
   -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
 ```
@@ -152,12 +153,31 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   Ktor's `testApplication`. Install only the plugins a test needs (see `HTTPTest`); `Application.module` needs
   Firebase credentials and a database. Use the query mocks and `testAppDispatchers` from the `test`
   module for use cases that query the database.
+- Konsist tests live in `konsist/src/test/kotlin/com/matijasokol/notes/konsist` and run with
+  `./gradlew konsist:test` (part of the CI unit-test job). They read every module's sources, so they always rerun.
+  Scopes and helpers are in `KonsistScopes.kt`; `productionScope` is every source set whose name doesn't contain
+  `test`. The rules:
+  - domain (`com.matijasokol.notes.domain..`) doesn't import data (`data`, the SQLDelight `client` package) or UI
+    (`ui` and the feature packages) code;
+  - `kotlinx.coroutines.Dispatchers` is imported only in `AppDispatchers.kt` (`shared` `commonMain`, used by the
+    clients and the server); inject `AppDispatchers` instead;
+  - ViewModels end with `ViewModel`, expose `state`, and take UI input only through a public `onEvent(event)`;
+  - every feature package with a ViewModel has a `*State`, `*Event`, `*Action` and `*UiMapper`; events and actions
+    are sealed;
+  - DTOs (`com.matijasokol.notes.data.api.models`) end with `Dto` and are `@Serializable`;
+  - no wildcard imports and no empty `.kt` files;
+  - `Color(0x...)` is used only in `shared/src/clientMain/kotlin/com/matijasokol/notes/ui/theme`. Use a
+    `MaterialTheme.colorScheme` role, or add a named color to `ui/theme/Color.kt`. The rule checks production code,
+    including `@Preview` functions; tests may use hard-coded colors.
+- Existing violations are listed in the rules with a reason instead of being fixed: the DTO and SQLDelight mappings
+  in `domain/notes/model/Note.kt`, `UserRepository.kt` and `RegisterUser.kt`; and `SplashViewModel`, which has
+  no UI input. Fix new code instead of adding entries, and remove an entry once its violation is fixed.
 - Test dependency versions come from `gradle/libs.versions.toml`; JVM modules get JUnit through `junit-bom` and the
   `jvm-test` bundle.
 - Name the object under test `sut`.
 - Name test methods `` `should RESULT when condition` ``: the expected result in capitals, then the condition, e.g.
   `` `should RETURN NoteNotFoundById when note does not exist` ``. Keep type names (`NoteNotFoundById`) as written.
-  Rule-style tests (`build-logic`) state the rule instead, e.g. `` `two space indentation is reported` ``.
+  Rule-style tests (Konsist, `build-logic`) state the rule instead, e.g. `` `wildcard imports are not used` ``.
 
 ## Configuration And Secrets
 
