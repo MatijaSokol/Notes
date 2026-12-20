@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.matijasokol.notes.ui.components.ProvideDarkRipple
+import com.matijasokol.notes.ui.theme.AuthButtonGradientEnd
+import com.matijasokol.notes.ui.theme.AuthButtonGradientStart
 import notes.shared.generated.resources.Res
 import notes.shared.generated.resources.icon_google
 import org.jetbrains.compose.resources.painterResource
@@ -59,8 +61,8 @@ fun BottomAuthComponent(
                         .background(
                             brush = Brush.horizontalGradient(
                                 listOf(
-                                    Color(0xFF9DCEFF),
-                                    Color(0xFFC58BF2),
+                                    AuthButtonGradientStart,
+                                    AuthButtonGradientEnd,
                                 ),
                             ),
                             shape = RoundedCornerShape(50.dp),
