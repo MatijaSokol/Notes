@@ -1,6 +1,7 @@
 package com.matijasokol.notes.server.note.usecase
 
 import arrow.core.Either
+import com.matijasokol.notes.AppDispatchers
 import com.matijasokol.notes.core.models.NonEmptyString
 import com.matijasokol.notes.core.models.Timestamp
 import com.matijasokol.notes.domain.UUIDProvider
@@ -14,6 +15,7 @@ import kotlin.uuid.toJavaUuid
 class CreateNote(
     private val noteQueries: NoteQueries,
     private val uuidProvider: UUIDProvider,
+    private val appDispatchers: AppDispatchers,
 ) {
 
     suspend operator fun invoke(
@@ -26,7 +28,7 @@ class CreateNote(
         val dbId = id.toJavaUuid()
         val userDbId = userId.toJavaUuid()
 
-        return databaseOperation {
+        return databaseOperation(appDispatchers) {
             noteQueries.insert(
                 id = dbId,
                 title = title.value,
