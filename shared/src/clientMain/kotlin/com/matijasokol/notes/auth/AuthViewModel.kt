@@ -16,8 +16,10 @@ import com.matijasokol.notes.ui.dictionary.Dictionary
 import com.matijasokol.notes.ui.error.ErrorMapper
 import com.matijasokol.notes.ui.viewmodel.STOP_TIMEOUT_MILLIS
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -31,13 +33,13 @@ class AuthViewModel(
     private val registerUser: RegisterUser,
     private val authProvider: AuthProvider,
     private val errorMapper: ErrorMapper,
-    private val uiMapper: AuthUiMapper,
+    private val authUiMapper: AuthUiMapper,
     private val dictionary: Dictionary,
     private val notesRepository: NotesRepository,
 ) : ViewModel() {
 
     private val _actions = Channel<AuthAction>(Channel.BUFFERED)
-    val actions = _actions.receiveAsFlow()
+    val actions: Flow<AuthAction> = _actions.receiveAsFlow()
 
     private val loginEmail = MutableStateFlow("")
     private val loginPassword = MutableStateFlow("")
@@ -61,13 +63,13 @@ class AuthViewModel(
         }
     }
 
-    val state = combine(
+    val state: StateFlow<AuthState> = combine(
         email,
         password,
         passwordVisible,
         isLoading,
         authType,
-        uiMapper::toUiState,
+        authUiMapper::toUiState,
     ).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),

@@ -1,18 +1,19 @@
 package com.matijasokol.notes.konsist
 
 import com.lemonappdev.konsist.api.verify.assertFalse
+import com.lemonappdev.konsist.api.verify.assertTrue
 import org.junit.jupiter.api.Test
 
 class ArchitectureKonsistTest {
 
     @Test
-    fun `domain does not depend on data or UI packages`() {
+    fun `domain does not depend on Android data or UI packages`() {
         productionScope
             .files
             .filter { file -> file.packagee?.name.orEmpty().startsWith(DOMAIN_PACKAGE) }
             .assertFalse(
-                additionalMessage = "Domain code must not import data or UI packages. Define the contract in " +
-                    "domain and implement it in data.",
+                additionalMessage = "Domain code must not import Android, data or UI packages. Define the contract " +
+                    "in domain and implement it in data.",
             ) { file ->
                 val allowedImports = knownDomainViolations.entries
                     .firstOrNull { (fileSuffix, _) -> file.path.normalizedPath().endsWith(fileSuffix) }
@@ -21,29 +22,42 @@ class ArchitectureKonsistTest {
 
                 file.imports
                     .filterNot { import -> import.name in allowedImports }
-                    .any { import -> forbiddenDomainImports.any { import.name.startsWith("$it.") } }
+                    .any { import ->
+                        forbiddenDomainImports.any { forbiddenImport ->
+                            import.name.startsWith("$forbiddenImport.")
+                        }
+                    }
             }
     }
 
     @Test
-    fun `kotlinx Dispatchers are used only where dispatchers are provided`() {
+    fun `wildcard imports are not used`() {
+        // Tests included.
+        projectScope
+            .imports
+            .assertFalse { it.isWildcard }
+    }
+
+    @Test
+    fun `package names are lowercase`() {
         productionScope
-            .files
-            .filterNot { file -> dispatchersAllowedFiles.any(file.path.normalizedPath()::endsWith) }
-            .assertFalse(
-                additionalMessage = "Don't use kotlinx.coroutines.Dispatchers directly; inject AppDispatchers " +
-                    "(shared commonMain) and use its main, io or default dispatcher.",
-            ) { file ->
-                file.imports.any { import ->
-                    import.name == DISPATCHERS_IMPORT || import.name.startsWith("$DISPATCHERS_IMPORT.")
-                }
-            }
+            .packages
+            .assertTrue { it.name.matches(LOWERCASE_PACKAGE_REGEX) }
+    }
+
+    @Test
+    fun `package declarations match file paths`() {
+        productionScope
+            .packages
+            .assertTrue { it.hasMatchingPath }
     }
 }
 
 private const val DOMAIN_PACKAGE = "com.matijasokol.notes.domain"
 
 private val forbiddenDomainImports = listOf(
+    "android",
+    "androidx",
     // data layer, including the SQLDelight-generated client database
     "com.matijasokol.notes.data",
     "com.matijasokol.notes.client",
@@ -69,9 +83,4 @@ private val knownDomainViolations = mapOf(
     "/domain/user/RegisterUser.kt" to setOf("com.matijasokol.notes.data.api.models.UserDto"),
 )
 
-private const val DISPATCHERS_IMPORT = "kotlinx.coroutines.Dispatchers"
-
-private val dispatchersAllowedFiles = listOf(
-    // Provides the dispatchers of the clients and the server.
-    "/shared/src/commonMain/kotlin/com/matijasokol/notes/AppDispatchers.kt",
-)
+private val LOWERCASE_PACKAGE_REGEX = "^[a-z.]+$".toRegex()

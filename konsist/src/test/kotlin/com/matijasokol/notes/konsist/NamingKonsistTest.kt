@@ -12,6 +12,22 @@ class NamingKonsistTest {
     }
 
     @Test
+    fun `view models have a single constructor`() {
+        viewModelClasses()
+            .assertTrue { viewModel -> viewModel.constructors.size == 1 }
+    }
+
+    @Test
+    fun `view models do not depend on navigator`() {
+        viewModelClasses()
+            .assertTrue { viewModel ->
+                viewModel.hasAllProperties(includeNested = false) { property ->
+                    property.type?.name != "Navigator"
+                }
+            }
+    }
+
+    @Test
     fun `events and actions are sealed interfaces or classes`() {
         listOf(productionClasses(), productionInterfaces())
             .flatten()
@@ -20,11 +36,18 @@ class NamingKonsistTest {
     }
 
     @Test
-    fun `DTOs use Dto suffix and Serializable annotation`() {
+    fun `state declarations are data classes or sealed state hierarchies`() {
         productionClasses()
-            .filter { it.resideInPackage(DTO_PACKAGE) }
-            .assertTrue { dto -> dto.name.endsWith("Dto") && dto.hasAnnotationWithName("Serializable") }
+            .filter { it.name.endsWith("State") }
+            .assertTrue { state -> state.hasDataModifier || state.hasSealedModifier }
+    }
+
+    @Test
+    fun `data classes use only val properties`() {
+        productionClasses()
+            .filter { it.hasDataModifier }
+            .assertTrue { dataClass ->
+                dataClass.hasAllProperties(includeNested = false) { property -> property.isVal }
+            }
     }
 }
-
-private const val DTO_PACKAGE = "com.matijasokol.notes.data.api.models.."

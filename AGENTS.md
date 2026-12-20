@@ -155,17 +155,27 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   module for use cases that query the database.
 - Konsist tests live in `konsist/src/test/kotlin/com/matijasokol/notes/konsist` and run with
   `./gradlew konsist:test` (part of the CI unit-test job). They read every module's sources, so they always rerun.
-  Scopes and helpers are in `KonsistScopes.kt`; `productionScope` is every source set whose name doesn't contain
-  `test`. The rules:
-  - domain (`com.matijasokol.notes.domain..`) doesn't import data (`data`, the SQLDelight `client` package) or UI
-    (`ui` and the feature packages) code;
+  Scopes are in `KonsistScopes.kt` and shared checks in `KonsistAssertions.kt`; `productionScope` is every source set
+  whose name doesn't contain `test`. They follow GitHubApp's Konsist tests. The rules:
+  - architecture: domain (`com.matijasokol.notes.domain..`) doesn't import Android, data (`data`, the SQLDelight
+    `client` package) or UI (`ui` and the feature packages) code; packages are lowercase and match their paths;
+  - data: `*Impl` classes implement the contract of the same name; data doesn't import UI; DTOs
+    (`com.matijasokol.notes.data.api.models`) end with `Dto` and are `@Serializable`;
+  - ViewModels end with `ViewModel`, have one constructor whose parameters are named after their types (navigation
+    routes excepted), don't depend on `Navigator`, expose `state: StateFlow<...>` and `actions: Flow<...>`, and take
+    UI input only through a public `onEvent(event)`;
+  - every feature package with a ViewModel has a `*State`, `*Event`, `*Action` and `*UiMapper`; events and actions
+    are sealed; states are data or sealed classes; data classes have only `val` properties; UI models expose
+    `ImmutableList`, not `List`;
+  - use cases (the server's `usecase` packages, and domain classes with an `operator fun invoke`) expose only
+    `invoke` and name constructor parameters after their types; parameter names ignore case, so
+    `uuidProvider: UUIDProvider` passes;
+  - every ViewModel has a `<Name>Test`, and every use case a `<Name>Test` with a class-level `sut`;
+  - only `DictionaryImpl` turns string resources into text; ViewModels and mappers don't import Android or Compose
+    resources;
   - `kotlinx.coroutines.Dispatchers` is imported only in `AppDispatchers.kt` (`shared` `commonMain`, used by the
     clients and the server); inject `AppDispatchers` instead;
-  - ViewModels end with `ViewModel`, expose `state`, and take UI input only through a public `onEvent(event)`;
-  - every feature package with a ViewModel has a `*State`, `*Event`, `*Action` and `*UiMapper`; events and actions
-    are sealed;
-  - DTOs (`com.matijasokol.notes.data.api.models`) end with `Dto` and are `@Serializable`;
-  - no wildcard imports and no empty `.kt` files;
+  - no wildcard imports, no empty `.kt` files, no `m`-prefixed properties, and no JUnit 4 `@Test` in tests;
   - `Color(0x...)` is used only in `shared/src/clientMain/kotlin/com/matijasokol/notes/ui/theme`. Use a
     `MaterialTheme.colorScheme` role, or add a named color to `ui/theme/Color.kt`. The rule checks production code,
     including `@Preview` functions; tests may use hard-coded colors.

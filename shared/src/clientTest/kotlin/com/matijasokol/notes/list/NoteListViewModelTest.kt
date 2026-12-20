@@ -179,7 +179,7 @@ class NoteListViewModelTest {
     private fun createSut() = NoteListViewModel(
         authProvider = authProvider,
         notesRepository = notesRepository,
-        uiMapper = NoteListUiMapper(dictionary),
+        noteListUiMapper = NoteListUiMapper(dictionary),
         errorMapper = ErrorMapper(dictionary),
     )
 }

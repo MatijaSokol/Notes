@@ -17,8 +17,10 @@ import com.matijasokol.notes.ui.error.ErrorMapper
 import com.matijasokol.notes.ui.viewmodel.STOP_TIMEOUT_MILLIS
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.BUFFERED
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -27,14 +29,14 @@ import kotlinx.coroutines.launch
 
 class NoteDetailsViewModel(
     destination: Destination.Details,
-    private val uiMapper: NoteDetailsUiMapper,
+    private val noteDetailsUiMapper: NoteDetailsUiMapper,
     private val notesRepository: NotesRepository,
     private val uuidProvider: UUIDProvider,
     private val errorMapper: ErrorMapper,
 ) : ViewModel() {
 
     private val _actions = Channel<NoteDetailsAction>(capacity = BUFFERED)
-    val actions = _actions.receiveAsFlow()
+    val actions: Flow<NoteDetailsAction> = _actions.receiveAsFlow()
 
     private val noteId = destination.noteId
     private val title = destination.title
@@ -44,7 +46,7 @@ class NoteDetailsViewModel(
     private val textEdited = MutableStateFlow(text.orEmpty())
     private val saveActive = MutableStateFlow(false)
 
-    val state = combine(
+    val state: StateFlow<NoteDetailsState> = combine(
         titleEdited,
         textEdited,
         saveActive,
@@ -74,7 +76,7 @@ class NoteDetailsViewModel(
         title: String,
         text: String,
         saveActive: Boolean,
-    ) = uiMapper.toUiState(
+    ) = noteDetailsUiMapper.toUiState(
         noteId = noteId,
         title = title,
         text = text,
