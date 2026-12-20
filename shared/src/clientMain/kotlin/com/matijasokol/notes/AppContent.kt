@@ -11,6 +11,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.matijasokol.notes.auth.AuthAction.LoginError
 import com.matijasokol.notes.auth.AuthAction.LoginSuccess
 import com.matijasokol.notes.auth.AuthAction.RegistrationError
@@ -33,6 +34,7 @@ import com.matijasokol.notes.ui.components.Toast
 import com.matijasokol.notes.ui.theme.NotesTheme
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Composable
 fun AppContent(
@@ -140,8 +142,10 @@ private fun NavGraphBuilder.details(
     navigator: Navigator,
     toast: Toast,
 ) {
-    composable<Destination.Details> {
-        val viewModel: NoteDetailsViewModel = koinViewModel()
+    composable<Destination.Details> { backStackEntry ->
+        val viewModel: NoteDetailsViewModel = koinViewModel(
+            parameters = { parametersOf(backStackEntry.toRoute<Destination.Details>()) },
+        )
         val state by viewModel.state.collectAsStateWithLifecycle()
 
         LaunchedEffect(viewModel.actions) {

@@ -1,9 +1,7 @@
 package com.matijasokol.notes.details
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.navigation.toRoute
 import arrow.core.Either
 import arrow.core.raise.either
 import arrow.core.right
@@ -28,7 +26,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class NoteDetailsViewModel(
-    savedStateHandle: SavedStateHandle,
+    destination: Destination.Details,
     private val uiMapper: NoteDetailsUiMapper,
     private val notesRepository: NotesRepository,
     private val uuidProvider: UUIDProvider,
@@ -38,9 +36,9 @@ class NoteDetailsViewModel(
     private val _actions = Channel<NoteDetailsAction>(capacity = BUFFERED)
     val actions = _actions.receiveAsFlow()
 
-    private val noteId = savedStateHandle.toRoute<Destination.Details>().noteId
-    private val title = savedStateHandle.toRoute<Destination.Details>().title
-    private val text = savedStateHandle.toRoute<Destination.Details>().text
+    private val noteId = destination.noteId
+    private val title = destination.title
+    private val text = destination.text
 
     private val titleEdited = MutableStateFlow(title.orEmpty())
     private val textEdited = MutableStateFlow(text.orEmpty())
