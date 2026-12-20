@@ -1,15 +1,16 @@
 package com.matijasokol.notes.server.database
 
 import arrow.core.Either
+import com.matijasokol.notes.AppDispatchers
 import com.matijasokol.notes.server.core.DatabaseError
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.postgresql.util.PSQLException
 import org.postgresql.util.PSQLState
 
 suspend inline fun <T> databaseOperation(
+    appDispatchers: AppDispatchers,
     crossinline action: () -> T,
-): Either<DatabaseError, T> = withContext(Dispatchers.IO) {
+): Either<DatabaseError, T> = withContext(appDispatchers.io) {
     Either.catchOrThrow<PSQLException, T> {
         action()
     }.mapLeft { psqlException ->
