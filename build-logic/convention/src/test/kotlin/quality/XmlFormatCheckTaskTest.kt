@@ -1,7 +1,7 @@
 package quality
 
-import org.amshove.kluent.shouldBeEqualTo
-import org.amshove.kluent.shouldContain
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import org.gradle.api.GradleException
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.jupiter.api.Test
@@ -22,7 +22,7 @@ class XmlFormatCheckTaskTest {
 
         sut.check()
 
-        reportFile().readText() shouldBeEqualTo ""
+        reportFile().readText() shouldBe ""
     }
 
     @Test
@@ -32,7 +32,7 @@ class XmlFormatCheckTaskTest {
         val exception = assertThrows<GradleException> { sut.check() }
 
         val message = "Indentation width of 2 is not a multiple of 4"
-        reportFile().readText() shouldBeEqualTo "src/main/res/values/strings.xml:2: $message\n"
+        reportFile().readText() shouldBe "src/main/res/values/strings.xml:2: $message\n"
         exception.message.orEmpty() shouldContain "${xmlFile().toPath().toUri()}:2: $message"
         exception.message.orEmpty() shouldContain "Report: ${reportFile().toPath().toUri()}"
     }

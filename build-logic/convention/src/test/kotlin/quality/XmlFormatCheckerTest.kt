@@ -1,7 +1,7 @@
 package quality
 
-import org.amshove.kluent.shouldBeEmpty
-import org.amshove.kluent.shouldBeEqualTo
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -40,7 +40,7 @@ class XmlFormatCheckerTest {
     fun `missing newline at end of file is reported on the last line`() {
         val content = "<resources>\n    <string name=\"a\">A</string>\n</resources>"
 
-        sut.check(content) shouldBeEqualTo listOf(
+        sut.check(content) shouldBe listOf(
             XmlFormatViolation(3, "Missing newline at end of file"),
         )
     }
@@ -49,7 +49,7 @@ class XmlFormatCheckerTest {
     fun `whitespace only last line without newline is reported as trailing whitespace and missing newline`() {
         val content = "<resources />\n    "
 
-        sut.check(content) shouldBeEqualTo listOf(
+        sut.check(content) shouldBe listOf(
             XmlFormatViolation(2, "Trailing whitespace"),
             XmlFormatViolation(2, "Missing newline at end of file"),
         )
@@ -65,7 +65,7 @@ class XmlFormatCheckerTest {
             "</vector>",
         )
 
-        sut.check(content) shouldBeEqualTo listOf(
+        sut.check(content) shouldBe listOf(
             XmlFormatViolation(2, "Indentation width of 2 is not a multiple of 4"),
             XmlFormatViolation(4, "Indentation width of 2 is not a multiple of 4"),
         )
@@ -93,7 +93,7 @@ class XmlFormatCheckerTest {
             "</resources>",
         )
 
-        sut.check(content) shouldBeEqualTo listOf(
+        sut.check(content) shouldBe listOf(
             XmlFormatViolation(2, "Indentation width of 6 is not a multiple of 4"),
         )
     }
@@ -106,7 +106,7 @@ class XmlFormatCheckerTest {
             "</resources>",
         )
 
-        sut.check(content) shouldBeEqualTo listOf(
+        sut.check(content) shouldBe listOf(
             XmlFormatViolation(1, "Trailing whitespace"),
             XmlFormatViolation(2, "Trailing whitespace"),
         )
@@ -141,7 +141,7 @@ class XmlFormatCheckerTest {
             "</resources>",
         )
 
-        sut.check(content) shouldBeEqualTo listOf(
+        sut.check(content) shouldBe listOf(
             XmlFormatViolation(3, "Indentation width of 2 is not a multiple of 4"),
             XmlFormatViolation(7, "Indentation width of 2 is not a multiple of 4"),
         )
@@ -166,7 +166,7 @@ class XmlFormatCheckerTest {
 
         val sut = XmlFormatChecker(indentSize = 2)
 
-        sut.check(content) shouldBeEqualTo listOf(
+        sut.check(content) shouldBe listOf(
             XmlFormatViolation(3, "Indentation width of 5 is not a multiple of 2"),
         )
     }

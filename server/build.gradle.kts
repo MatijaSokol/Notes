@@ -1,11 +1,8 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
-    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.notes.jvm.library)
     alias(libs.plugins.ktor)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.sqldelight)
-    alias(libs.plugins.notes.quality)
 }
 
 group = "com.matijasokol.notes.server"
@@ -18,15 +15,8 @@ application {
     applicationDefaultJvmArgs = listOf("-Dio.ktor.development=$isDevelopment")
 }
 
-java {
-    sourceCompatibility = JavaVersion.toVersion(libs.versions.java.get())
-    targetCompatibility = JavaVersion.toVersion(libs.versions.java.get())
-}
-
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     compilerOptions {
-        jvmTarget.set(JvmTarget.fromTarget(libs.versions.java.get()))
-        allWarningsAsErrors.set(true)
         freeCompilerArgs.addAll(
             listOf(
                 "-opt-in=kotlin.io.encoding.ExperimentalEncodingApi",
@@ -54,6 +44,13 @@ dependencies {
     implementation(libs.sqldelight.driver.jdbc)
     implementation(libs.sqldelight.dialect.postgresql)
     implementation(libs.hikari)
+
+    testImplementation(projects.test)
+    testImplementation(project.dependencies.platform(libs.junit.bom))
+    testImplementation(libs.bundles.jvm.test)
+    testImplementation(libs.ktor.server.test.host)
+    testImplementation(libs.mockk)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 sqldelight {

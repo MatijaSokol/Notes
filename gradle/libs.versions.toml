@@ -20,6 +20,7 @@ kotlin = "2.5.0"
 kotlinxSerialization = "1.13.0"
 kotlinxCollections = "0.5.2"
 kotlinxDatetime = "0.8.0"
+kotlinxCoroutines = "1.11.0"
 
 # Compose
 composeMultiplatform = "1.13.0"
@@ -32,7 +33,10 @@ composeMaterialIcons = "1.7.3"
 ktlint = "2.0.0"
 detekt = "1.23.8"
 junit = "6.1.3"
-kluent = "1.73"
+kotest = "6.2.7"
+turbine = "1.2.1"
+mokkery = "3.7.0"
+mockk = "1.14.13"
 detektCompose = "0.4.28"
 koin = "4.2.2"
 arrow = "2.3.0.1"
@@ -59,6 +63,9 @@ sqldelight-driver-android = { group = "app.cash.sqldelight", name = "android-dri
 kotlinx-serialization = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 kotlinx-collections = { group = "org.jetbrains.kotlinx", name = "kotlinx-collections-immutable", version.ref = "kotlinxCollections" }
 kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinxDatetime" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
+kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test", version.ref = "kotlin" }
+kotlin-test-junit = { group = "org.jetbrains.kotlin", name = "kotlin-test-junit", version.ref = "kotlin" }
 
 # Compose
 compose-runtime = { group = "org.jetbrains.compose.runtime", name = "runtime", version.ref = "composeMultiplatform" }
@@ -85,6 +92,14 @@ arrow-core = { group = "io.arrow-kt", name = "arrow-core", version.ref = "arrow"
 arrow-coroutines = { group = "io.arrow-kt", name = "arrow-fx-coroutines", version.ref = "arrow" }
 
 firebase = { group = "dev.gitlive", name = "firebase-auth", version.ref = "firebaseGitLive" }
+
+# Testing
+junit-bom = { group = "org.junit", name = "junit-bom", version.ref = "junit" }
+junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter" }
+junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
+kotest-assertions-core = { group = "io.kotest", name = "kotest-assertions-core", version.ref = "kotest" }
+turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
+mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 
 # iOS
 sqldelight-driver-native = { group = "app.cash.sqldelight", name = "native-driver", version.ref = "sqldelight" }
@@ -114,6 +129,7 @@ ktor-server-auth = { group = "io.ktor", name = "ktor-server-auth-jvm" }
 ktor-server-netty = { group = "io.ktor", name = "ktor-server-netty-jvm" }
 ktor-server-config-yaml = { group = "io.ktor", name = "ktor-server-config-yaml" }
 ktor-server-status-pages = { group = "io.ktor", name = "ktor-server-status-pages" }
+ktor-server-test-host = { group = "io.ktor", name = "ktor-server-test-host" }
 sqldelight-driver-jdbc = { group = "app.cash.sqldelight", name = "jdbc-driver", version.ref = "sqldelight" }
 sqldelight-dialect-postgresql = { group = "app.cash.sqldelight", name = "postgresql-dialect", version.ref = "sqldelight" }
 hikari = { group = "com.zaxxer", name = "HikariCP", version.ref = "hikari" }
@@ -134,7 +150,6 @@ android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", ver
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
 detekt-gradlePlugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }
 detekt-compose-rules = { group = "io.nlopez.compose.rules", name = "detekt", version.ref = "detektCompose" }
-kluent = { group = "org.amshove.kluent", name = "kluent", version.ref = "kluent" }
 
 [plugins]
 # Android
@@ -155,17 +170,26 @@ kotlin-compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.
 jetbrains-compose = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 
 # Shared
+mokkery = { id = "dev.mokkery", version.ref = "mokkery" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 
 # Plugins defined by this project
 notes-android-application = { id = "notes.android.application" }
 notes-kmp-library = { id = "notes.kmp.library" }
+notes-jvm-library = { id = "notes.jvm.library" }
 notes-productflavors = { id = "notes.productflavors" }
 notes-buildtypes = { id = "notes.buildtypes" }
 notes-versioning = { id = "notes.versioning" }
 notes-quality = { id = "notes.quality" }
 
 [bundles]
+# JVM unit tests (server); the JUnit version comes from junit-bom
+jvm-test = [
+    "junit-jupiter",
+    "kotest-assertions-core",
+    "kotlinx-coroutines-test",
+]
+
 arrow = [
     "arrow-core",
     "arrow-coroutines",
