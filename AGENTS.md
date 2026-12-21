@@ -75,7 +75,8 @@ Run the checks relevant to a change. Before submitting broad changes, mirror the
 (`.github/workflows/pr_checks.yml`):
 
 ```sh
-./gradlew ktlintCheck detekt xmlFormatCheck :androidApp:lintProdRelease --continue --stacktrace
+./gradlew ktlintCheck detekt xmlFormatCheck verifySqlDelightMigration :androidApp:lintProdRelease \
+  --continue --stacktrace
 ./gradlew assembleProdRelease --stacktrace
 ./gradlew :server:build --stacktrace
 ./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test :build-logic:convention:test \

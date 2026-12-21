@@ -28,10 +28,11 @@ jobs:
       - uses: ./.github/actions/setup-build
 
       # --continue runs every tool even if one fails, so every report is written.
-      - name: Ktlint, Detekt, XML format and Android Lint
+      - name: Ktlint, Detekt, XML format, SQLDelight migrations and Android Lint
         shell: bash # runs with pipefail, so a failure still fails the step despite tee
         run: >-
-          ./gradlew ktlintCheck detekt xmlFormatCheck :androidApp:lintProdRelease --continue --stacktrace 2>&1
+          ./gradlew ktlintCheck detekt xmlFormatCheck verifySqlDelightMigration :androidApp:lintProdRelease
+          --continue --stacktrace 2>&1
           | tee static-analysis-console.log
 
       - name: Upload static analysis reports

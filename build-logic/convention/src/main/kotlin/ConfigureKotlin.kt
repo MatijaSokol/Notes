@@ -14,6 +14,7 @@ import org.jetbrains.kotlin.gradle.dsl.HasConfigurableKotlinCompilerOptions
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+import org.jetbrains.kotlin.gradle.tasks.KotlinNativeLink
 
 /**
  * Configure the Java bytecode target, core library desugaring and Kotlin compiler options of an Android application
@@ -122,7 +123,7 @@ private fun Project.configureJvmTests() {
 /**
  * Configure the compiler options every Kotlin module shares: warnings fail the build, JVM bytecode targets the `java`
  * catalog version, and the project-wide opt-ins. The options are set on the module's `kotlin` extension, so they reach
- * every compilation, including the Kotlin/Native framework links.
+ * every compilation; the Kotlin/Native framework links get `allWarningsAsErrors` on their link tasks.
  */
 internal fun Project.configureKotlinCompilerOptions() {
     val bytecodeTarget = jvmTarget
@@ -138,5 +139,10 @@ internal fun Project.configureKotlinCompilerOptions() {
         compilerOptions {
             jvmTarget.set(bytecodeTarget)
         }
+    }
+
+    // Kotlin/Native framework links take their options from the link task, not from the kotlin extension.
+    tasks.withType<KotlinNativeLink>().configureEach {
+        toolOptions.allWarningsAsErrors.set(true)
     }
 }
