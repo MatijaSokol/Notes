@@ -8,7 +8,7 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
-        maven("https://plugins.gradle.org/m2/")
+        gradlePluginPortal()
     }
     versionCatalogs {
         create("libs") {

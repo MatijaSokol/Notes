@@ -24,8 +24,28 @@ Notes is a Kotlin Multiplatform project targeting Android, iOS, and a JVM server
   test dependency.
 - `quality`: no code of its own. It holds `detekt.yml` and applies the `notes.quality` checks to `build-logic` and the
   root Gradle scripts, which no module owns.
-- `build-logic`: Gradle convention plugins for the Android application, Kotlin Multiplatform library and Kotlin/JVM
-  (`notes.jvm.library`, used by `server`) modules, Android flavors and build types, quality checks, and versioning.
+- `build-logic`: Gradle convention plugins (`build-logic/convention/src/main/kotlin`). Keep the plugins thin and put
+  shared logic in internal `Project.configure*` functions there, so module build scripts keep only what belongs to
+  that module:
+  - `notes.android.application` (`androidApp`): SDK levels, Java target and desugaring, Kotlin compiler options,
+    target SDK and the app version, the `dev`/`prod` flavors, build types and signing, lint with the baseline and
+    `checkDependencies`, the APK name, and the Koin and Ktor BOMs. It applies `notes.versioning` and `notes.quality`.
+  - `notes.kmp.library` (`shared`, `test`): the `jvm`, `android`, `iosArm64` and `iosSimulatorArm64` targets, the
+    `clientMain`/`serverMain` hierarchy, the Android target's SDK levels, lint for the Android and JVM targets, Kotlin
+    compiler options with the `ExperimentalCoroutinesApi` opt-in and `-Xexpect-actual-classes`, the Koin and Ktor BOMs
+    in `commonMain`, and the `commonTest` libraries. Modules add their namespace, iOS framework and dependencies.
+  - `notes.jvm.library` (`server`): Java target, Kotlin compiler options, the Koin and Ktor BOMs, and JUnit Jupiter
+    through the JVM test suite (`useJUnitJupiter(libs.versions.junit)`) with Kotest assertions and
+    `kotlinx-coroutines-test`.
+  - `notes.sqldelight` (`shared`, `server`): applies SQLDelight and sets `verifyMigrations` and
+    `schemaOutputDirectory` for every database. Modules only create their database with its package name and dialect.
+  - `notes.quality`: ktlint, detekt and `xmlFormatCheck`. `notes.versioning`: the app version tasks.
+
+  Every Kotlin module gets `allWarningsAsErrors`, the `java` catalog version as JVM target and the project-wide
+  `kotlin.uuid.ExperimentalUuidApi` opt-in from `configureKotlinCompilerOptions` (`ConfigureKotlin.kt`). Add opt-ins
+  through `compilerOptions.optIn`, not `-opt-in=` arguments; module-specific ones go in the module's `kotlin {}`
+  block. `build-logic` compiles against the third-party Gradle plugins as `compileOnly`, so keep a root
+  `apply false` for every plugin the conventions apply by ID.
 
 The Compose plugin always generates the `Res` class and expect resource collectors into `commonMain`.
 `shared/build.gradle.kts` moves that generated code to `clientMain` and drops the JVM collectors so the server never
@@ -43,7 +63,8 @@ when an implementation genuinely depends on that platform.
 - `gradle/gradle-daemon-jvm.properties` requires a JDK 21 to run the Gradle daemon; Gradle fails instead of using
   another JDK if none is installed. Regenerate it with `./gradlew updateDaemonJvm --jvm-version=<version>` when the JDK
   changes (that task needs toolchain download repositories, otherwise edit `toolchainVersion` directly).
-- `gradle.properties` enables the configuration cache, build cache, and parallel execution. Configuration-cache
+- `gradle.properties` enables the configuration cache, build cache, and parallel execution for the whole build,
+  including the included `build-logic` build, which has no `gradle.properties` of its own. Configuration-cache
   problems fail the build: keep build logic free of `Project` references in task actions or lazy filters, and read
   environment variables and files through `providers` or at execution time.
 - Android builds require an installed Android SDK. iOS builds require macOS and Xcode.
@@ -78,9 +99,10 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   secrets.
 - `:server:build` includes server compilation and tests. For targeted validation, run the per-module test tasks
   individually, for example `./gradlew shared:jvmTest --stacktrace`.
-- Kotlin compiler warnings fail the build in every module, target and source set (`allWarningsAsErrors` in
-  `build-logic/convention/src/main/kotlin/ConfigureKotlin.kt` for `androidApp`, `shared` and the
-  `notes.jvm.library` modules, including the iOS compilations and framework links). Fix the cause. If that isn't
+- Kotlin compiler warnings fail the build in every module, target and source set (`allWarningsAsErrors`, set on each
+  module's `kotlin` extension by `configureKotlinCompilerOptions` in
+  `build-logic/convention/src/main/kotlin/ConfigureKotlin.kt`, so it also covers the iOS compilations and framework
+  links), and in `build-logic` itself (`build-logic/convention/build.gradle.kts`). Fix the cause. If that isn't
   possible yet, for example a deprecation from a Dependabot update, add `@Suppress("<WARNING_NAME>")` to the smallest
   declaration or expression with a comment saying why. Never suppress warnings for a whole module or source set.
 - `ktlintCheck`, `ktlintFormat`, `detekt` and `xmlFormatCheck` come from the `notes.quality` plugin, which every
@@ -95,9 +117,12 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   of 4 (spaces or tabs; a tab counts as 4 spaces), no trailing whitespace, and a newline at the end of the file. Text
   inside multi-line `<!-- -->` comments is not indentation-checked. Unlike the ktlint tasks it is part of `check`, so
   `build` runs it too. It is unit-tested in `build-logic` (`:build-logic:convention:test`).
-- Android Lint runs on `androidApp` and, through `checkDependencies`, on the Android code of `shared`; the shared
-  configuration is `configureLint` in `build-logic/convention/src/main/kotlin/ConfigureLint.kt`. Every warning fails the
-  build. CI runs the `prodRelease` variant (`./gradlew :androidApp:lintProdRelease`), whose reports are in
+- Android Lint runs on `androidApp` and, through `checkDependencies`, on the Android code of `shared`. The options
+  every module shares are in `configureLint` (`build-logic/convention/src/main/kotlin/ConfigureLint.kt`): every
+  warning fails the build, and the dependency-version checks are off because Dependabot handles updates. The
+  Kotlin Multiplatform modules apply them to their Android and JVM lint too (`./gradlew :shared:lint :test:lint`), and
+  `androidApp` adds its baseline and `checkDependencies`. CI runs the `prodRelease` variant
+  (`./gradlew :androidApp:lintProdRelease`), whose reports are in
   `androidApp/build/reports/lint-results-prodRelease.*`.
 - `androidApp/lint-baseline.xml` lists the findings that existed when lint was added. Fix new findings; never add them
   to the baseline. After fixing baselined findings, regenerate it with
@@ -158,8 +183,9 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   Ktor's `testApplication`. Install only the plugins a test needs (see `HTTPTest`); `Application.module` needs
   Firebase credentials and a database. Use the query mocks and `testAppDispatchers` from the `test`
   module for use cases that query the database.
-- Test dependency versions come from `gradle/libs.versions.toml`; JVM modules get JUnit through `junit-bom` and the
-  `jvm-test` bundle.
+- Test dependency versions come from `gradle/libs.versions.toml`. `notes.jvm.library` and `build-logic` get JUnit
+  Jupiter from their JVM test suite (`useJUnitJupiter(libs.versions.junit)`); the `junit-jupiter` catalog entry only
+  keeps the `junit` version under Dependabot.
 - Name the object under test `sut`.
 - Name test methods `` `should RESULT when condition` ``: the expected result in capitals, then the condition, e.g.
   `` `should RETURN NoteNotFoundById when note does not exist` ``. Keep type names (`NoteNotFoundById`) as written.
@@ -201,5 +227,13 @@ build output.
 - Keep changes focused and place code according to existing package and source-set boundaries.
 - Do not edit Gradle output, generated Compose resources, or SQLDelight-generated sources. Change the source Kotlin,
   resources, or `.sq`/`.sqm` files instead.
-- When changing a SQLDelight schema, add or update migrations as required; migration verification is enabled in both
-  database configurations.
+- SQLDelight schemas: `notes.sqldelight` keeps a snapshot of every schema version (`<version>.db`) next to the `.sq`
+  files, and `verifySqlDelightMigration` (part of `check`) applies the `.sqm` migrations to each snapshot and compares
+  the result with the `.sq` files. SQLDelight verifies only SQLite databases, so only `shared`'s client database has
+  snapshots (`shared/src/commonMain/sqldelight/databases`). To change its schema, edit the `.sq` files and add
+  `<version>.sqm`, which migrates the latest snapshot's version to the next one. Then run
+  `:shared:generateCommonMainClientDatabaseSchema` and commit the new snapshot. Never edit or delete a committed
+  snapshot.
+- The server's PostgreSQL database has no snapshots or migrations: `ServerDatabase.Schema.create` runs at startup and
+  its `CREATE ... IF NOT EXISTS` statements add only missing tables and indexes. Its migration check passes without
+  checking anything, so don't commit a snapshot from `:server:generateMainServerDatabaseSchema`.

@@ -12,6 +12,8 @@ java {
     targetCompatibility = JavaVersion.toVersion(libs.versions.java.get())
 }
 
+// JVM test suites are still @Incubating in Gradle.
+@Suppress("UnstableApiUsage")
 testing {
     suites {
         named<JvmTestSuite>("test") {
@@ -23,6 +25,7 @@ testing {
 tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
         jvmTarget.set(JvmTarget.fromTarget(libs.versions.java.get()))
+        allWarningsAsErrors.set(true)
     }
 }
 
@@ -30,6 +33,7 @@ dependencies {
     compileOnly(libs.android.gradlePlugin)
     compileOnly(libs.kotlin.gradlePlugin)
     compileOnly(libs.detekt.gradlePlugin)
+    compileOnly(libs.sqldelight.gradlePlugin)
 
     // used for type safe access to version catalog
     compileOnly(files(libs.javaClass.superclass.protectionDomain.codeSource.location))
@@ -55,13 +59,9 @@ gradlePlugin {
             id = "notes.versioning"
             implementationClass = "versioning.VersioningPlugin"
         }
-        register("productFlavorsPlugin") {
-            id = "notes.productflavors"
-            implementationClass = "ProductFlavorsConventionPlugin"
-        }
-        register("buildTypesPlugin") {
-            id = "notes.buildtypes"
-            implementationClass = "BuildTypesConventionPlugin"
+        register("sqldelightPlugin") {
+            id = "notes.sqldelight"
+            implementationClass = "SQLDelightConventionPlugin"
         }
         register("qualityPlugin") {
             id = "notes.quality"

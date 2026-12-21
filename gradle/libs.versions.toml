@@ -94,9 +94,9 @@ arrow-coroutines = { group = "io.arrow-kt", name = "arrow-fx-coroutines", versio
 firebase = { group = "dev.gitlive", name = "firebase-auth", version.ref = "firebaseGitLive" }
 
 # Testing
-junit-bom = { group = "org.junit", name = "junit-bom", version.ref = "junit" }
-junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter" }
-junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
+# Added by useJUnitJupiter(libs.versions.junit) in notes.jvm.library and build-logic. Listed so that Dependabot keeps
+# updating the junit version.
+junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junit" }
 kotest-assertions-core = { group = "io.kotest", name = "kotest-assertions-core", version.ref = "kotest" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
@@ -137,8 +137,8 @@ hikari = { group = "com.zaxxer", name = "HikariCP", version.ref = "hikari" }
 # ktor server related dependencies
 logback-classic = { group = "ch.qos.logback", name = "logback-classic", version.ref = "logback" }
 postgresql = { group = "org.postgresql", name = "postgresql", version.ref = "postgresql" }
-koin-ktor = { group = "io.insert-koin", name = "koin-ktor", version.ref = "koin" }
-koin-logger = { group = "io.insert-koin", name = "koin-logger-slf4j", version.ref = "koin" }
+koin-ktor = { group = "io.insert-koin", name = "koin-ktor" }
+koin-logger = { group = "io.insert-koin", name = "koin-logger-slf4j" }
 h2 = { group = "com.h2database", name = "h2", version.ref = "h2-version" }
 firebase-admin = { group = "com.google.firebase", name = "firebase-admin", version.ref = "firebaseAdmin" }
 
@@ -149,6 +149,7 @@ ktlint-cli = { group = "io.github.ktlint.core", name = "ktlint-cli", version.ref
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
 detekt-gradlePlugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-gradle-plugin", version.ref = "detekt" }
+sqldelight-gradlePlugin = { group = "app.cash.sqldelight", name = "gradle-plugin", version.ref = "sqldelight" }
 detekt-compose-rules = { group = "io.nlopez.compose.rules", name = "detekt", version.ref = "detektCompose" }
 
 [plugins]
@@ -177,19 +178,11 @@ detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 notes-android-application = { id = "notes.android.application" }
 notes-kmp-library = { id = "notes.kmp.library" }
 notes-jvm-library = { id = "notes.jvm.library" }
-notes-productflavors = { id = "notes.productflavors" }
-notes-buildtypes = { id = "notes.buildtypes" }
 notes-versioning = { id = "notes.versioning" }
 notes-quality = { id = "notes.quality" }
+notes-sqldelight = { id = "notes.sqldelight" }
 
 [bundles]
-# JVM unit tests (server); the JUnit version comes from junit-bom
-jvm-test = [
-    "junit-jupiter",
-    "kotest-assertions-core",
-    "kotlinx-coroutines-test",
-]
-
 arrow = [
     "arrow-core",
     "arrow-coroutines",
