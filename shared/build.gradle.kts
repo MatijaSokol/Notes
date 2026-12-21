@@ -6,25 +6,17 @@ plugins {
     alias(libs.plugins.jetbrains.compose)
     alias(libs.plugins.kotlin.compose.compiler)
     alias(libs.plugins.kotlinx.serialization)
-    alias(libs.plugins.sqldelight)
+    alias(libs.plugins.notes.sqldelight)
     alias(libs.plugins.mokkery)
 }
 
 kotlin {
     compilerOptions {
-        freeCompilerArgs.addAll(
-            listOf(
-                "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
-                "-opt-in=kotlin.uuid.ExperimentalUuidApi",
-                "-opt-in=kotlin.time.ExperimentalTime",
-                "-Xexpect-actual-classes",
-            ),
-        )
+        optIn.add("kotlin.time.ExperimentalTime")
     }
 
-    // notes.kmp.library adds clientMain (Android and iOS) and serverMain (JVM) to the default hierarchy.
-    jvm()
-
+    // notes.kmp.library declares the JVM, Android and iOS targets and adds clientMain (Android and iOS) and serverMain
+    // (JVM) to the default hierarchy.
     android {
         namespace = "com.matijasokol.notes.shared"
 
@@ -59,12 +51,10 @@ kotlin {
             }
 
         commonMain.dependencies {
-            implementation(project.dependencies.platform(libs.ktor.bom))
             implementation(libs.bundles.ktor.client)
-            implementation(libs.arrow.core)
-            implementation(libs.arrow.coroutines)
+            // The public models return Arrow's Either.
+            api(libs.bundles.arrow)
 
-            implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
 
             implementation(libs.firebase)
@@ -94,8 +84,6 @@ kotlin {
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.koin.compose.viewmodel.navigation)
-
-            api(libs.bundles.arrow)
         }
 
         androidMain.dependencies {
@@ -140,13 +128,13 @@ kotlin.sourceSets {
     }
 }
 
-tasks.matching { it.name == "generateActualResourceCollectorsForJvmMain" }.configureEach {
+tasks.named { it == "generateActualResourceCollectorsForJvmMain" }.configureEach {
     enabled = false
 }
 
 // The iOS test executable can't link: GitLive Firebase needs the native FirebaseCore framework, which only the Xcode
 // app provides. The iOS test sources are still compiled; only linking and running them are skipped.
-tasks.matching { it.name == "linkDebugTestIosSimulatorArm64" || it.name == "iosSimulatorArm64Test" }.configureEach {
+tasks.named { it == "linkDebugTestIosSimulatorArm64" || it == "iosSimulatorArm64Test" }.configureEach {
     enabled = false
 }
 
@@ -158,17 +146,7 @@ composeCompiler {
 }
 
 sqldelight {
-    // this will be the name of the generated database class
     databases.create("ClientDatabase") {
-        // package name used for the database class
         packageName.set("com.matijasokol.notes.client")
-
-        // directory where .db schema files should be stored, relative to the project root
-        // use ./gradlew data:tasks to list all available tasks for generating schema
-        // available task should be run before every migration
-        schemaOutputDirectory.set(file("src/main/sqldelight/databases"))
-
-        // migration files will fail during the build process if there are any errors in them
-        verifyMigrations.set(true)
     }
 }

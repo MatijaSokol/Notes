@@ -3,23 +3,9 @@ plugins {
 }
 
 kotlin {
-    compilerOptions {
-        freeCompilerArgs.addAll(
-            listOf(
-                "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
-                "-opt-in=kotlin.uuid.ExperimentalUuidApi",
-            ),
-        )
-    }
-
-    jvm()
-
     android {
         namespace = "com.matijasokol.notes.test"
     }
-
-    iosArm64()
-    iosSimulatorArm64()
 
     sourceSets {
         commonMain.dependencies {

@@ -28,6 +28,5 @@ dependencies {
     implementation(libs.androidx.core.splash)
     implementation(libs.compose.lifecycle.runtime)
 
-    implementation(project.dependencies.platform(libs.koin.bom))
     implementation(libs.koin.android)
 }
