@@ -3,6 +3,11 @@
 This file is the single source of truth for project rules. `CLAUDE.md` only imports it so that Claude Code loads the
 same rules; add or change rules here, not in `CLAUDE.md`.
 
+[README.md](README.md) is the user-facing documentation: overview, architecture diagrams, setup and run instructions,
+configuration, commands and CI. This file holds the rules for changing the code. Keep the two in sync: when a change
+affects what both describe (modules, source sets, layers, commands, configuration, workflows), update both in the same
+change, and link to the other file instead of copying long passages.
+
 ## Project Structure
 
 Notes is a Kotlin Multiplatform project targeting Android, iOS, and a JVM server. Gradle includes the
@@ -54,6 +59,146 @@ compiles against Compose; keep that block when changing Compose resources or upg
 Keep platform-independent code in the narrowest applicable shared source set. Use `androidMain` or `iosMain` only
 when an implementation genuinely depends on that platform.
 
+## Architecture
+
+The client code is in `shared/src/clientMain/kotlin/com/matijasokol/notes`, in packages by layer and screen:
+
+- Presentation: one package per screen (`auth`, `list`, `details`, `splash`), `navigation` (`Destination`,
+  `Navigator`, `NavigationEffect`) and `ui` (theme, shared components, `Dictionary`, `ErrorMapper`). `AppContent.kt`
+  is the root composable and navigation graph of both apps.
+- Domain (`domain`): the contracts the presentation layer uses (`NotesRepository`, `UserRepository`, `AuthProvider`),
+  the domain models (`Note`, `AuthUser`) and the use cases (`RegisterUser`).
+- Data (`data`): the implementations of those contracts (`NotesRepositoryImpl`, `UserRepositoryImpl`,
+  `FirebaseAuthProvider`), the Ktor client (`data/client`) and the SQLDelight DAO (`data/database`).
+- `ClientError.kt` holds the client error hierarchy, and `di` the Koin modules.
+
+`shared/src/commonMain` holds what the clients and the server share: the validated value types (`core/models`:
+`Email`, `NonEmptyString`, `Timestamp`, ...), the API contract (`data/api`: the `V1` Ktor resources in `Routes.kt` and
+the `NoteDto`/`UserDto` DTOs), `AppDispatchers`, `UUIDProvider` and `sharedModule`. Change the API contract on the
+client and the server in the same change.
+
+The server (`server/src/main/kotlin/com/matijasokol/notes/server`) is organized by feature (`note`, `user`), each with
+`routing`, `service`, `usecase` and `model` packages, plus `auth`, `core` (errors and routing helpers), `database`,
+`plugins` (Ktor plugin setup) and `system`.
+
+`README.md` has diagrams of the modules, source sets and layers; update them when adding or removing one.
+
+## Presentation (MVI)
+
+- Each screen has these types in its package, named after the screen: `*State`, `*Event`, `*Action`, `*ViewModel` and
+  `*UiMapper`, e.g. `NoteListState`, `NoteListEvent`, `NoteListAction`, `NoteListViewModel` and `NoteListUiMapper`
+  (`Auth*` in `auth`, `NoteDetails*` in `details`). `splash` has only `SplashViewModel`, which `MainActivity` uses to
+  pick the start destination.
+- `*State` is an immutable `data class` whose properties all have defaults, so the initial state is `*State()`, or a
+  `*State` built from values already known, such as the route's. Expose lists as `ImmutableList`
+  (`kotlinx-collections-immutable`). UI models of list items (`NoteUi`) live next to the state.
+- `*Event` is a sealed type of user input. The UI sends events only through `fun onEvent(event: *Event)`, the
+  ViewModel's only public function.
+- `*Action` is a sealed type of one-shot effects: navigation and messages. Send them through
+  `private val _actions = Channel<*Action>(Channel.BUFFERED)`, exposed as `val actions = _actions.receiveAsFlow()`.
+  Never keep one-shot effects in the state.
+- `*ViewModel` extends `androidx.lifecycle.ViewModel`. It keeps its inputs in private `MutableStateFlow`s, changed
+  with `update {}`, and exposes `val state` built with `combine(...)` and
+  `stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), initialValue)`
+  (`ui/viewmodel/StateTimeout.kt`). It handles events in `viewModelScope`.
+- `*UiMapper` builds the `*State` from the ViewModel's values (`combine(..., uiMapper::toUiState)`) and resolves texts
+  with `Dictionary.getString(Res.string.<name>.key)`, so the state holds ready-to-show strings. Error messages come
+  from `ErrorMapper.map(error)` and go out in an action, e.g. `NoteListAction.ShowMessage(message)`.
+- Add user-visible text to `shared/src/clientMain/composeResources/values/strings.xml` and read it through the
+  injected `Dictionary`, never with Compose's `getString` or `stringResource` in a ViewModel or mapper, so tests can
+  use `DictionaryFake`.
+- ViewModels don't navigate and don't depend on `Navigator`: they send an action, and the screen's navigation entry
+  turns it into a `NavigationEvent`. A ViewModel that needs its route takes it as a constructor parameter (see
+  Testing).
+
+## Compose UI
+
+- Name a screen's top-level composable `*Screen` (`AuthScreen`, `ListScreen`, `DetailsScreen`). It is stateless: it
+  takes `state`, `onEvent` and `modifier: Modifier = Modifier`, and never a ViewModel, `Navigator`, `NavController` or
+  a Koin dependency. Parts of a screen are private composables in the same file (`ListTopAppBar`, `NoteItem`); reusable
+  ones go in `ui/components`.
+- `AppContent` is the only `*Content` composable: the root composable that Android (`MainActivity`) and iOS
+  (`MainViewController`) both show. It applies `NotesTheme` and holds the `NavHost`, with one private `NavGraphBuilder`
+  extension per destination (`auth`, `list`, `details`). Each one gets its ViewModel with `koinViewModel()`, collects
+  `state` with `collectAsStateWithLifecycle()`, handles `actions` in a `LaunchedEffect` (navigation through
+  `Navigator.emitDestination`, messages through `Toast`) and calls the screen with `state` and `viewModel::onEvent`.
+- Routes are the `@Serializable` members of the `Destination` sealed interface (`navigation/Destination.kt`). A new
+  screen needs a `Destination`, a navigation entry in `AppContent.kt` and a Koin module (see Dependency Injection).
+- Define colors in `ui/theme` (`Color.kt`, `Theme.kt`); don't write `Color(0x...)` anywhere else.
+- Shared element transitions: mark elements with `Modifier.withSharedBounds(key)` (`ui/components/SharedElement.kt`)
+  and build the keys with the functions in `ui/sharedelement/Keys.kt`. The navigation entry of a screen that uses them
+  provides `LocalAnimatedContentScope`.
+- Platform-specific UI is an `expect` declaration in `clientMain` with `actual`s in `androidMain` and `iosMain`, e.g.
+  `Toast` (`Toast.kt`, `Toast.android.kt`, `Toast.ios.kt`), bound in `composeAppPlatformModule`.
+- detekt checks composables with the `io.nlopez.compose.rules` rule set (`Compose` in `quality/detekt.yml`).
+
+## Domain And Data
+
+- Code that can fail returns Arrow's `Either<Error, T>` instead of throwing: repositories, DAOs, `AuthProvider`, use
+  cases and server services. Chain such calls in `either { ... .bind() }`, and handle the result with
+  `when (result) { is Either.Left -> ...; is Either.Right -> ... }`, `onRight` or `getOrElse`.
+- Errors are sealed hierarchies: `ClientError` on the clients (`ClientError.kt`: `NetworkError`, `DatabaseError`,
+  `AuthError`, `LoginError`, `RegistrationError`, `ValidationError`) and `ServerError` on the server
+  (`server/core/ServerError.kt`). Map a new error case in `ErrorMapper` (the client message) or in `respond(error)` in
+  `server/core/routing/Ext.kt` (the HTTP response); the exhaustive `when` doesn't compile until it is mapped.
+- Wrap every Ktor client call in `safeNetworkCall { }` (`data/NetworkCall.kt`), which returns
+  `Either<NetworkError, T>`.
+- Wrap every SQLDelight query in `databaseOperation(appDispatchers) { }` (`data/database/DatabaseOperation.kt` on the
+  clients, `server/database/DatabaseOperation.kt` on the server). It runs the query on `appDispatchers.io` and returns
+  `Either<DatabaseError, T>`. Map query flows with `mapToList(appDispatchers.io)`.
+- Validate input with the value types in `core/models`: `Email(value, field)` and `NonEmptyString(value, field)` return
+  `Either<InvalidField, T>`; turn that into the module's `ValidationError.IncorrectInput` with
+  `errorAsIncorrectInput()`.
+- Name use cases after what they do, without a suffix (`RegisterUser`, `CreateNote`, `GetNoteById`), with one
+  `suspend operator fun invoke(...)` as their only public function. Interfaces have no prefix and their implementation
+  adds `Impl` (`NotesRepository`/`NotesRepositoryImpl`, `NoteService`/`NoteServiceImpl`); an implementation backed by
+  an external service is named after it (`FirebaseAuthProvider`).
+- Notes are offline-first. `NotesRepositoryImpl` writes a change to the local database first, flagged
+  `waiting_for_upload` or `waiting_for_delete`, then calls the server and clears the flag when it succeeds;
+  `syncNotes()` retries the flagged notes. Screens observe the local database (`observeLocalUserNotes()`), never the
+  network. Keep this order when changing note operations.
+- Inject `AppDispatchers` (`commonMain`) and use its `main`, `io` and `default` contexts. Don't use `Dispatchers.*`
+  anywhere else; only `AppDispatchers.kt` and the `test` module's `MainDispatcherTest` do. `viewModelScope` keeps its
+  own main dispatcher.
+- Generate IDs with the injected `UUIDProvider`, not `Uuid.random()`, so tests get predictable IDs from
+  `UUIDProviderFake`.
+
+## Dependency Injection
+
+- Koin wires everything through constructors; classes don't call `get()` or `inject()`. Composables get dependencies
+  with `koinInject()` or `koinViewModel()` as default parameter values or in their navigation entry, and server routes
+  as default parameter values (`noteService: NoteService = get()`).
+- The clients start Koin with `initKoin()` (`clientMain/di/InitKoin.kt`): Android from `App` (with `androidContext`),
+  iOS from `MainViewController`. The server starts it in `configureKoin()` (`server/plugins/DI.kt`).
+- Put each binding in the module of the narrowest code that needs it:
+  - `sharedModule` (`commonMain/di/SharedModule.kt`): what every target needs (`UUIDProvider`, `AppDispatchers`,
+    `Firebase.auth`). It includes `expect val platformModule`.
+  - The clients' `platformModule` (`clientMain/di/PlatformModule.client.kt`): network, database, repositories, use
+    cases and `AuthProvider`, in one private module per area. It includes `clientModule`, whose `actual`s in
+    `androidMain` and `iosMain` provide the platform's `DriverFactory`. The server's `platformModule` (`serverMain`) is
+    empty.
+  - `composeAppSharedModule` (`clientMain/di/ComposeAppSharedModule.kt`): `Navigator`, `Dictionary`, `ErrorMapper`, and
+    one private module per screen with `viewModelOf(::XViewModel)` and `factoryOf(::XUiMapper)`. It includes
+    `composeAppPlatformModule`, whose `actual`s provide `Toast`.
+  - Server: one private module per area in `server/plugins/DI.kt` (`systemModule`, `authModule`, `databaseModule`,
+    `userModule`, `noteModule`).
+- Declare bindings with the constructor DSL: `factoryOf(::NotesRepositoryImpl) bind NotesRepository::class`,
+  `viewModelOf(...)`, `singleOf(...)`. Use `factory` by default, and `single` only for what must be shared:
+  `NavigatorImpl`, the databases and the driver factory, and the Firebase app.
+
+## Server
+
+- Each feature (`note`, `user`) has these layers: `routing` (Ktor routes for the `V1` resources, inside
+  `authenticate { }`) → `service` (an interface and its `*Impl`, which validate the DTOs and call the use cases) →
+  `usecase` (one class per database operation) → the SQLDelight queries (`NoteQueries`, `UserQueries`).
+- A route handler computes its result in `either { }` and ends with `.respond(status)` (`core/routing/Ext.kt`), which
+  sends the value with that status, or the `ServerError` as `422 Unprocessable Entity` with an `ErrorResponse`. Read
+  the caller with `call.tokenOrError()` and the body with `call.receiveOrError<T>()`.
+- Ktor plugins are set up in `plugins/` by `Application.configure*()` functions, which `Application.module()` in
+  `Application.kt` calls.
+- Read environment variables through `EnvironmentProvider` (`system/EnvironmentProvider.kt`), so tests can replace
+  them; only its Koin binding calls `System.getenv`.
+
 ## Toolchain
 
 - Use JDK 21. CI uses Temurin 21. The Java/JVM bytecode target of every module and of `build-logic` comes from the
@@ -95,9 +240,8 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   `iosApp` scheme is shared (`iosApp/iosApp.xcodeproj/xcshareddata`) so CI can find it.
 - The static-analysis and unit-test jobs in `pr_checks.yml` upload their reports as the `static-analysis-reports` (which
   includes the console log) and `unit-test-reports` artifacts on every run, including failed ones.
-- `assembleProdRelease` builds the signed production Android release and therefore needs the release signing
-  environment variables described below. Only the Android build job receives them; the other PR checks use no
-  secrets.
+- `assembleProdRelease` builds the signed production Android release and therefore needs `NOTES_STORE_PASSWORD` and
+  `NOTES_KEY_PASSWORD`. Only the Android build job receives them; the other PR checks use no secrets.
 - `:server:build` includes server compilation and tests. For targeted validation, run the per-module test tasks
   individually, for example `./gradlew shared:jvmTest --stacktrace`.
 - Kotlin compiler warnings fail the build in every module, target and source set (`allWarningsAsErrors`, set on each
@@ -187,6 +331,8 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
 - Test dependency versions come from `gradle/libs.versions.toml`. `notes.jvm.library` and `build-logic` get JUnit
   Jupiter from their JVM test suite (`useJUnitJupiter(libs.versions.junit)`); the `junit-jupiter` catalog entry only
   keeps the `junit` version under Dependabot.
+- Every ViewModel and use case has a test class. Name it `<ClassUnderTest>Test` (`NoteListViewModelTest`,
+  `CreateNoteTest`) and put it in the same package as the class under test.
 - Name the object under test `sut`.
 - Name test methods `` `should RESULT when condition` ``: the expected result in capitals, then the condition, e.g.
   `` `should RETURN NoteNotFoundById when note does not exist` ``. Keep type names (`NoteNotFoundById`) as written.
@@ -194,19 +340,23 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
 
 ## Configuration And Secrets
 
-- `NOTES_STORE_PASSWORD` and `NOTES_KEY_PASSWORD` provide Android release-keystore passwords for release builds.
-- `NOTES_FIREBASE_CREDENTIALS` provides the Base64-encoded Firebase service-account credentials required to run the
-  server.
-- The client server URL is currently configured by `BASE_URL` in
-  `shared/src/clientMain/kotlin/com/matijasokol/notes/data/client/HttpClient.kt`; it is a source constant, not an
-  environment variable.
-- Local server database defaults are in `server/src/main/resources/application.yaml`.
-- `NOTES_CORS_ALLOWED_HOSTS` optionally overrides the server's CORS hosts (`cors.allowedHosts` in the same file) with a
-  comma-separated list.
+[Configuration](README.md#configuration) in `README.md` lists every setting: the `NOTES_*` environment variables, the
+client's `BASE_URL`, the local server's database, port and CORS hosts, and the app version. Add new settings there.
 
-Never commit credential values, populated local configuration, signing material, or machine-specific paths. Refer to
-secret names only and obtain values through the project's established secure channel. Do not print secrets in test or
-build output.
+- Never commit credential values, populated local configuration, signing material (keystores, signing keys and their
+  passwords), or machine-specific paths. `signing/debug.keystore`, whose passwords are in the build logic, and
+  `signing/release.keystore` are the only exceptions: don't add or replace keystores, and never commit the release
+  keystore's passwords.
+- Refer to secret names only and obtain values through the project's established secure channel. Do not print secrets in
+  test or build output.
+
+## Logging
+
+- The server logs through SLF4J and Logback (`server/src/main/resources/logback.xml`): Ktor's `CallLogging` logs every
+  request (`plugins/Monitoring.kt`), and Koin logs through `slf4jLogger()`.
+- The clients have no logging setup yet; debug-only network logging is planned in issue #192. Until then, inspect
+  client traffic with a proxy (see Android Network Security).
+- Never log tokens, credentials or the values of the `NOTES_*` variables.
 
 ## Android Network Security
 
@@ -220,7 +370,9 @@ build output.
 ## Style And Generated Code
 
 - Follow `.editorconfig`: spaces, four-space indentation, a 120-character line limit, final newlines, and no trailing
-  whitespace. YAML uses two-space indentation.
+  whitespace. YAML uses two-space indentation. For Kotlin it also asks for a blank line after a class header and a
+  multiline class signature when a class has two or more constructor parameters. `ktlintCheck` enforces the line limit
+  from `.editorconfig`; detekt's own limit (`MaxLineLength` in `quality/detekt.yml`) is looser, so don't rely on it.
 - Kotlin permits trailing commas in declarations and call sites. Preserve the repository's ktlint exceptions rather
   than overriding them locally.
 - Name platform-specific counterparts of shared Kotlin files `<Name>.<platform>.kt`, for example `Toast.android.kt` and
@@ -238,3 +390,48 @@ build output.
 - The server's PostgreSQL database has no snapshots or migrations: `ServerDatabase.Schema.create` runs at startup and
   its `CREATE ... IF NOT EXISTS` statements add only missing tables and indexes. Its migration check passes without
   checking anything, so don't commit a snapshot from `:server:generateMainServerDatabaseSchema`.
+
+## Do's And Don'ts
+
+### Do
+
+- ✅ Give a new screen the full MVI set: `*State`, `*Event`, `*Action`, `*ViewModel` and `*UiMapper` in its package, a
+  `Destination`, a navigation entry in `AppContent.kt` and a Koin module.
+- ✅ Return `Either` from code that can fail; wrap Ktor client calls in `safeNetworkCall` and queries in
+  `databaseOperation`.
+- ✅ Inject `AppDispatchers` and `UUIDProvider`.
+- ✅ Put code in the narrowest source set, and keep Compose and other client dependencies out of `commonMain` and
+  `serverMain`.
+- ✅ Add dependencies to `gradle/libs.versions.toml` and build configuration to `build-logic`.
+- ✅ Test new ViewModels and use cases, and reuse or extend the fakes and helpers in `test`.
+- ✅ Run the checks from Build And Validation that the change affects.
+- ✅ Update `README.md` and this file together.
+
+### Don't
+
+- ❌ Don't use `Dispatchers.*` directly or `GlobalScope`.
+- ❌ Don't throw for expected failures; add a case to the error hierarchy instead.
+- ❌ Don't navigate from a ViewModel, and don't pass a ViewModel, `Navigator` or `NavController` to a `*Screen`.
+- ❌ Don't keep one-shot effects (navigation, messages) in a `*State`.
+- ❌ Don't write `Color(0x...)` outside `ui/theme`.
+- ❌ Don't use `kotlin.test` assertions, JUnit or MockK in `shared` tests, or keep per-module copies of fakes.
+- ❌ Don't edit generated code or committed SQLDelight snapshots.
+- ❌ Don't add lint findings to the baseline or suppress warnings for more than the smallest declaration.
+- ❌ Don't commit credential values, populated local configuration (such as your own `BASE_URL`) or machine-specific
+  paths.
+
+## Useful Commands
+
+- The full CI validation is in Build And Validation.
+- `README.md` has the commands to install and run the apps and the server
+  ([Build and Run](README.md#build-and-run)), to build, check and format the code
+  ([Development Commands](README.md#development-commands)) and to change the app version
+  ([Versioning](README.md#versioning)).
+- To test one module or source set:
+
+  ```sh
+  ./gradlew shared:jvmTest                 # commonTest on the JVM
+  ./gradlew shared:testAndroidHostTest     # commonTest and clientTest on the Android host
+  ./gradlew server:test
+  ./gradlew :build-logic:convention:test
+  ```
