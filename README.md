@@ -408,7 +408,8 @@ flowchart LR
 
 Every Kotlin module gets the JVM target from the `java` version in the catalog, `allWarningsAsErrors`, and the
 project's opt-ins. The root [`gradle.properties`](gradle.properties) enables the configuration cache, the build cache
-and parallel execution; configuration cache problems fail the build.
+and parallel execution, and links the iOS framework with one thread per CPU core; configuration cache problems fail
+the build.
 
 ## GitHub Actions
 
