@@ -371,6 +371,25 @@ client's `BASE_URL`, the local server's database, port and CORS hosts, and the a
   TLS through a proxy, which is expected.
 - Keep this config in the `debug` source set; never move it to `main`, and don't add certificate pinning here.
 
+## Android Backup
+
+- The Android app excludes all of its data from cloud backup, device-to-device transfer and cross-platform transfer to
+  iOS:
+  - The Firebase auth state is a credential, and credentials must never be backed up.
+  - The local database (`client_database.db`) is only useful together with the auth state. Without it the user has to
+    log in again, and `AuthViewModel` deletes all local notes after a successful login or registration. The uploaded
+    notes then come back from the server.
+  - The accepted cost is that notes that aren't uploaded yet don't move to a new device and don't come back after a
+    reinstall.
+- The rules are in `androidApp/src/main/res/xml`: `backup_rules.xml` for Android 11 and lower, and
+  `data_extraction_rules.xml` for Android 12 and higher, with a `<cloud-backup>`, a `<device-transfer>` and a
+  `<cross-platform-transfer>` section (used by Android 16 QPR2 and higher). Change all four places together.
+- Exclude every domain by name: `root` doesn't cover the others, and the `device_*` domains are the device-protected
+  storage. Keep every section of `data_extraction_rules.xml`, because Android can back up or transfer everything when a
+  section is missing or empty.
+- Don't replace the rules with `android:allowBackup="false"`: on some Android 12+ devices it doesn't stop
+  device-to-device transfer.
+
 ## Style And Generated Code
 
 - Follow `.editorconfig`: spaces, four-space indentation, a 120-character line limit, final newlines, and no trailing
