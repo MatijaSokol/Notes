@@ -274,9 +274,8 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   `androidApp` adds its baseline and `checkDependencies`. CI runs the `prodRelease` variant
   (`./gradlew :androidApp:lintProdRelease`), whose reports are in
   `androidApp/build/reports/lint-results-prodRelease.*`.
-- `androidApp/lint-baseline.xml` lists the findings that existed when lint was added. Fix new findings; never add them
-  to the baseline. After fixing baselined findings, regenerate it with
-  `./gradlew :androidApp:updateLintBaselineProdRelease` and check that the diff only removes entries.
+- `androidApp/lint-baseline.xml` is empty, so lint reports every finding. Fix findings; never add them to the baseline.
+  Keep the file even though it lists nothing: when it is missing, lint creates it and fails the run.
 - Run `./gradlew ktlintFormat` only when intentionally formatting Kotlin sources, then inspect its changes before
   keeping them.
 
