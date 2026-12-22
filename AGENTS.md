@@ -212,6 +212,9 @@ The server (`server/src/main/kotlin/com/matijasokol/notes/server`) is organized 
   including the included `build-logic` build, which has no `gradle.properties` of its own. Configuration-cache
   problems fail the build: keep build logic free of `Project` references in task actions or lazy filters, and read
   environment variables and files through `providers` or at execution time.
+- `gradle.properties` also sets `kotlin.native.parallelThreads=0`, which links the iOS framework with one thread per CPU
+  core. Keep it: with the default of 4 threads, Kotlin/Native warns on machines with fewer cores, such as GitHub's
+  3-core macOS runners, and `allWarningsAsErrors` turns that warning into a build failure.
 - Android builds require an installed Android SDK. iOS builds require macOS and Xcode.
 
 ## Build And Validation
@@ -246,10 +249,12 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   individually, for example `./gradlew shared:jvmTest --stacktrace`.
 - Kotlin compiler warnings fail the build in every module, target and source set (`allWarningsAsErrors`, set on each
   module's `kotlin` extension by `configureKotlinCompilerOptions` in
-  `build-logic/convention/src/main/kotlin/ConfigureKotlin.kt`, so it also covers the iOS compilations and framework
-  links), and in `build-logic` itself (`build-logic/convention/build.gradle.kts`). Fix the cause. If that isn't
-  possible yet, for example a deprecation from a Dependabot update, add `@Suppress("<WARNING_NAME>")` to the smallest
-  declaration or expression with a comment saying why. Never suppress warnings for a whole module or source set.
+  `build-logic/convention/src/main/kotlin/ConfigureKotlin.kt`, so it also covers the iOS compilations), in the iOS
+  framework links (the same function sets it on the `KotlinNativeLink` tasks, which don't read the `kotlin`
+  extension's options), and in `build-logic` itself (`build-logic/convention/build.gradle.kts`). Fix the cause. If
+  that isn't possible yet, for example a deprecation from a Dependabot update, add `@Suppress("<WARNING_NAME>")` to
+  the smallest declaration or expression with a comment saying why. Never suppress warnings for a whole module or
+  source set.
 - `ktlintCheck`, `ktlintFormat`, `detekt` and `xmlFormatCheck` come from the `notes.quality` plugin, which every
   module applies. Its `notesQuality` extension sets `kotlinSources`, the files ktlint and detekt check (every
   `*.kt`/`*.kts` file under `src` plus the module's scripts); `xmlFormatCheck` checks every `*.xml` file under `src`.
