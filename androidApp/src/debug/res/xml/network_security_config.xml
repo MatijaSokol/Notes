@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<network-security-config>
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
     <!-- Allow cleartext (HTTP) so the app can reach a local development server
-         (http://192.xxx.xxx.xx:[port]). Debug build type only. -->
-    <base-config cleartextTrafficPermitted="true" />
+         (http://192.xxx.xxx.xx:[port]). Debug build type only.
+         Lint reports a base-config that allows cleartext (InsecureBaseConfiguration). It is ignored here because
+         cleartext is intended and release builds, which don't contain this file, still block it. -->
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration" />
     <debug-overrides>
         <trust-anchors>
             <!-- Trust user-added CAs so a local HTTPS proxy (Charles, Proxyman, mitmproxy)

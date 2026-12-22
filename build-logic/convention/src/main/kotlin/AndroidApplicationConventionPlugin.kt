@@ -54,7 +54,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
 
         lint {
             configureLint(this)
-            // Findings that predate lint in CI. Fix new findings instead of adding them to the baseline.
+            // Empty: fix findings instead of adding them. Lint fails the run if the file is missing.
             baseline = file("lint-baseline.xml")
             // Also check the Android code of the modules this one depends on (shared).
             checkDependencies = true

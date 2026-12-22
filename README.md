@@ -360,9 +360,9 @@ and `https` are allowed when the scheme is omitted.
 ```
 
 ktlint, detekt and the XML format check cover every module, plus `build-logic` and the root Gradle scripts through
-the `quality` project. Android Lint fails on any finding missing from
-[`androidApp/lint-baseline.xml`](androidApp/lint-baseline.xml); fix new findings instead of adding them to the
-baseline. Kotlin compiler warnings fail the build in every module.
+the `quality` project. Android Lint fails on any finding; fix it instead of adding it to the baseline, which is empty
+([`androidApp/lint-baseline.xml`](androidApp/lint-baseline.xml)). Kotlin compiler warnings fail the build in every
+module.
 
 ### Versioning
 
