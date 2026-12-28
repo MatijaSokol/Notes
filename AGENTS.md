@@ -236,6 +236,10 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
 ```
 
+- In Claude Code, `/verify` (`.claude/skills/verify/SKILL.md`) runs these checks locally, with a debug build instead of
+  the signed release one and the iOS checks only when the change can affect them, and reports each result. Because of
+  the skill's name, Claude Code also runs it before each commit it makes, except for changes to docs or tests. When the
+  commands in `pr_checks.yml` change, update the skill and the commands in this file and `README.md` in the same change.
 - Every Gradle CI job (`pr_checks.yml` and `distribute_release_prod_apk_artifact.yml`) checks out the repository and
   then uses the shared `.github/actions/setup-build` composite action (Temurin JDK 21 and Gradle setup).
 - The `build_ios` job compiles `shared`'s iOS test sources (`:shared:compileTestKotlinIosSimulatorArm64`; they can't

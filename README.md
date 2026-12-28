@@ -454,3 +454,9 @@ style and validation) are in [AGENTS.md](AGENTS.md); [CLAUDE.md](CLAUDE.md) only
 request into `develop`, run the checks in [Development Commands](#development-commands), fill in the
 [pull request template](.github/pull_request_template.md) and link the issue. When a change affects what this README
 or `AGENTS.md` describes, update both in the same pull request.
+
+In [Claude Code](https://claude.com/claude-code), `/verify`
+([`.claude/skills/verify/SKILL.md`](.claude/skills/verify/SKILL.md)) runs the `pr_checks.yml` checks locally and reports
+each result. It uses a debug build instead of the signed release one, and runs the iOS checks only when the change can
+affect them. Because of the skill's name, Claude Code also runs it before each commit it makes, except for changes to
+docs or tests, and uses it instead of its built-in `/verify`.
