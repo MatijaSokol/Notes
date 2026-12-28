@@ -71,6 +71,7 @@ shared/        Kotlin Multiplatform library: models, API contract, client data/d
 server/        Ktor/Netty backend: routes, services, use cases, Firebase token checks, PostgreSQL via SQLDelight
 iosApp/        SwiftUI host app (Xcode project) that initializes Firebase and embeds the Shared framework
 test/          Test-only Kotlin Multiplatform library: fakes, mocks, model builders, coroutine helpers
+konsist/       Konsist tests for the architecture and naming rules of every module
 quality/       detekt.yml, and the project that runs ktlint and detekt on build-logic and the root scripts
 build-logic/   Gradle convention plugins (included build)
 release/       version.properties, the app version
@@ -82,8 +83,8 @@ previews/      README screenshots
 
 `shared` holds almost all of the code. Its source sets follow the default Kotlin hierarchy, extended with
 `clientMain` for the mobile targets and `serverMain` for the server (JVM) target, so the server never compiles
-against Compose. Arrows point from the consumer to what it depends on. `test` is left out: it is only a test
-dependency.
+against Compose. Arrows point from the consumer to what it depends on. `test` and `konsist` are left out: they hold
+only test code.
 
 ```mermaid
 flowchart TD
@@ -187,7 +188,7 @@ flowchart LR
 ```
 
 The rules behind these diagrams (naming, error handling, dispatchers, Koin modules, tests) are in
-[AGENTS.md](AGENTS.md).
+[AGENTS.md](AGENTS.md). The `konsist` tests enforce many of them ([Konsist Rules](AGENTS.md#konsist-rules)).
 
 ## Tech Stack
 
@@ -203,7 +204,7 @@ The rules behind these diagrams (naming, error handling, dispatchers, Koin modul
 | Dependency injection | [Koin](https://insert-koin.io/)                                                               |
 | Error handling       | [Arrow](https://arrow-kt.io/) `Either`                                                        |
 | Testing              | kotlin-test, JUnit 6, Kotest assertions, Turbine, Mokkery, MockK, kotlinx-coroutines-test     |
-| Quality              | [ktlint](https://github.com/pinterest/ktlint), [detekt](https://github.com/detekt/detekt) with Compose rules, Android Lint, XML format check |
+| Quality              | [ktlint](https://github.com/pinterest/ktlint), [detekt](https://github.com/detekt/detekt) with Compose rules, [Konsist](https://github.com/LemonAppDev/konsist) architecture tests, Android Lint, XML format check |
 | Build                | Gradle convention plugins, version catalog, type-safe project accessors                       |
 | CI                   | [GitHub Actions](https://github.com/MatijaSokol/Notes/actions), Dependabot                    |
 
@@ -343,8 +344,11 @@ and `https` are allowed when the scheme is omitted.
 # Server build, including its tests
 ./gradlew :server:build
 
-# Unit tests: Android app, shared (JVM and Android host), server and build-logic
-./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test :build-logic:convention:test --continue
+# Unit tests: Android app, shared (JVM and Android host), server, Konsist and build-logic
+./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test konsist:test :build-logic:convention:test --continue
+
+# Only the Konsist architecture and naming rules
+./gradlew konsist:test
 
 # Compile shared's iOS test sources (they can't be linked or run without the Xcode app)
 ./gradlew :shared:compileTestKotlinIosSimulatorArm64
@@ -392,7 +396,7 @@ flowchart LR
     application(["notes.android.application<br/>androidApp"]) --> versioning["notes.versioning"]
     application --> quality["notes.quality"]
     kmp(["notes.kmp.library<br/>shared, test"]) --> quality
-    jvm(["notes.jvm.library<br/>server"]) --> quality
+    jvm(["notes.jvm.library<br/>server, konsist"]) --> quality
     sqldelight(["notes.sqldelight<br/>shared, server"])
     qualityProject(["quality project<br/>build-logic, root scripts"]) --> quality
 ```
@@ -415,7 +419,7 @@ the build.
 
 | Workflow                                                                                         | Runs on                                           | What it does                                                                                  |
 |--------------------------------------------------------------------------------------------------|---------------------------------------------------|-----------------------------------------------------------------------------------------------|
-| [`pr_checks.yml`](.github/workflows/pr_checks.yml)                                                | PRs and pushes to `master`, `develop`, `release*` | Static analysis, Android, server and iOS builds, and unit tests (see below)                   |
+| [`pr_checks.yml`](.github/workflows/pr_checks.yml)                                                | PRs and pushes to `master`, `develop`, `release*` | Static analysis, Android, server and iOS builds, and unit and Konsist tests (see below)       |
 | [`distribute_release_prod_apk_artifact.yml`](.github/workflows/distribute_release_prod_apk_artifact.yml) | Manual                                    | Builds the prod release APK with the version in its name and uploads it with its R8 mapping files |
 | [`claude-code-review.yml`](.github/workflows/claude-code-review.yml)                              | PR opened or updated                              | Claude Code reviews the pull request, following `AGENTS.md`                                    |
 | [`claude.yml`](.github/workflows/claude.yml)                                                      | `@claude` mention in an issue, PR comment or review | Claude Code responds to the mention                                                         |
@@ -428,7 +432,7 @@ the build.
 | `build_android`   | Ubuntu           | `./gradlew assembleProdRelease`                                                                                | –                         |
 | `build_server`    | Ubuntu           | `./gradlew :server:build`                                                                                      | –                         |
 | `build_ios`       | macOS            | `./gradlew :shared:compileTestKotlinIosSimulatorArm64`, then `xcodebuild` for the simulator                    | –                         |
-| `unit_tests`      | Ubuntu           | `./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test :build-logic:convention:test` | `unit-test-reports`       |
+| `unit_tests`      | Ubuntu           | `./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test konsist:test :build-logic:convention:test` | `unit-test-reports`       |
 
 The report artifacts are uploaded even when a job fails. Every Gradle job uses the shared JDK 21 and Gradle setup in
 [`.github/actions/setup-build`](.github/actions/setup-build/action.yml).

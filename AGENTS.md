@@ -11,7 +11,7 @@ change, and link to the other file instead of copying long passages.
 ## Project Structure
 
 Notes is a Kotlin Multiplatform project targeting Android, iOS, and a JVM server. Gradle includes the
-`androidApp`, `shared`, `server`, `test`, and `quality` projects; `iosApp` is the Xcode host project.
+`androidApp`, `shared`, `server`, `test`, `konsist`, and `quality` projects; `iosApp` is the Xcode host project.
 
 - `androidApp`: Android application module (AGP built-in Kotlin, no Kotlin Multiplatform). It owns the application
   ID, `dev` and `prod` product flavors, build types, signing, the manifest, Android resources, and the Android entry
@@ -27,6 +27,8 @@ Notes is a Kotlin Multiplatform project targeting Android, iOS, and a JVM server
   `Shared` framework through `:shared:embedAndSignAppleFrameworkForXcode`.
 - `test`: Kotlin Multiplatform library that holds the fakes, mocks and other helpers the tests share. Use it only as a
   test dependency.
+- `konsist`: Konsist tests that check the architecture and naming rules of every module (see
+  [Konsist Rules](#konsist-rules)). It has no production code.
 - `quality`: no code of its own. It holds `detekt.yml` and applies the `notes.quality` checks to `build-logic` and the
   root Gradle scripts, which no module owns.
 - `build-logic`: Gradle convention plugins (`build-logic/convention/src/main/kotlin`). Keep the plugins thin and put
@@ -39,8 +41,8 @@ Notes is a Kotlin Multiplatform project targeting Android, iOS, and a JVM server
     `clientMain`/`serverMain` hierarchy, the Android target's SDK levels, lint for the Android and JVM targets, Kotlin
     compiler options with the `ExperimentalCoroutinesApi` opt-in and `-Xexpect-actual-classes`, the Koin and Ktor BOMs
     in `commonMain`, and the `commonTest` libraries. Modules add their namespace, iOS framework and dependencies.
-  - `notes.jvm.library` (`server`): Java target, Kotlin compiler options, the Koin and Ktor BOMs, and JUnit Jupiter
-    through the JVM test suite (`useJUnitJupiter(libs.versions.junit)`) with Kotest assertions and
+  - `notes.jvm.library` (`server`, `konsist`): Java target, Kotlin compiler options, the Koin and Ktor BOMs, and
+    JUnit Jupiter through the JVM test suite (`useJUnitJupiter(libs.versions.junit)`) with Kotest assertions and
     `kotlinx-coroutines-test`.
   - `notes.sqldelight` (`shared`, `server`): applies SQLDelight and sets `verifyMigrations` and
     `schemaOutputDirectory` for every database. Modules only create their database with its package name and dialect.
@@ -227,8 +229,8 @@ Run the checks relevant to a change. Before submitting broad changes, mirror the
   --continue --stacktrace
 ./gradlew assembleProdRelease --stacktrace
 ./gradlew :server:build --stacktrace
-./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test :build-logic:convention:test \
-  --continue --stacktrace
+./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test konsist:test \
+  :build-logic:convention:test --continue --stacktrace
 ./gradlew :shared:compileTestKotlinIosSimulatorArm64 --stacktrace
 xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
   -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
@@ -283,8 +285,9 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
 
 - Every module asserts with Kotest's infix matchers (`kotest-assertions-core`): `actual shouldBe expected`,
   `value.shouldBeNull()`, `flag.shouldBeTrue()`, `list.shouldBeEmpty()`. Don't use `kotlin.test` assertions
-  (`assertEquals`, ...) or other assertion libraries. Kotest assertions are multiplatform, so the same style works in
-  `shared` (including the iOS compilation) and in the JVM modules.
+  (`assertEquals`, ...) or other assertion libraries. The only exception is `konsist`, whose rules use Konsist's own
+  `assertTrue` and `assertFalse`, because they list every violation with its file and line. Kotest assertions are
+  multiplatform, so the same style works in `shared` (including the iOS compilation) and in the JVM modules.
 - `shared` tests use `kotlin-test` for `@Test` (`kotlin.test.Test`), Kotest assertions, `kotlinx-coroutines-test` and
   Turbine (`flow.test { awaitItem() }`). `configureKotlinMultiplatform` adds them to `commonTest`, so every test
   source set has them. JUnit and MockK run only on the JVM; don't use them in `shared`.
@@ -340,7 +343,43 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
 - Name the object under test `sut`.
 - Name test methods `` `should RESULT when condition` ``: the expected result in capitals, then the condition, e.g.
   `` `should RETURN NoteNotFoundById when note does not exist` ``. Keep type names (`NoteNotFoundById`) as written.
-  Rule-style tests (`build-logic`) state the rule instead, e.g. `` `two space indentation is reported` ``.
+  Rule-style tests (`konsist`, `build-logic`) state the rule instead, e.g. `` `wildcard imports are not used` ``.
+
+## Konsist Rules
+
+The tests in `konsist/src/test/kotlin/com/matijasokol/notes/konsist` enforce many of the conventions in this file. Run
+them with `./gradlew konsist:test`; CI runs them in the unit-test job. They read every module's sources, which Gradle
+doesn't track as their inputs, so they always rerun. `KonsistScopes.kt` holds the scopes (`productionScope` is every
+source set whose name doesn't contain `test`, `projectScope` also includes the tests) and `KonsistAssertions.kt` the
+shared checks. The rules:
+
+- **Architecture:** packages are lowercase and match their file paths. No wildcard imports, tests included.
+- **General:** no empty `.kt` files and no `m`-prefixed properties.
+- **UI types:** in the UI packages, events and actions are sealed, and states are data or sealed classes. UI models
+  (`*State`, `*Item`, `*Ui`), including the variants of a sealed state, expose `ImmutableList`, not `List`.
+- **Data classes** in every module, nested ones included, have only `val` properties.
+- **ViewModels** (classes that end with `ViewModel` or extend `androidx.lifecycle.ViewModel`): they end with
+  `ViewModel`, have one constructor, don't depend on `Navigator`, declare the types of `state: StateFlow<...>` and
+  `actions: Flow<...>`, and have `onEvent(event)` as their only public function.
+- **Constructor parameters** of ViewModels and use cases are named after their types, ignoring case, nullability and
+  type arguments (`noteListUiMapper: NoteListUiMapper`, `uuidProvider: UUIDProvider`), except navigation routes
+  (`destination: Destination.Details`).
+- **Use cases** (the server's `usecase` packages, and domain classes with an `operator fun invoke`, such as
+  `RegisterUser`) have `invoke` as their only public declaration.
+- **Resources and colors:** ViewModels and mappers don't import Android or Compose resources, and production code,
+  previews included, uses `Color(0x...)` only in `ui/theme`.
+
+A feature package is any package with a ViewModel, so the rules cover a new screen without listing it. The exceptions
+are listed in the rules with a reason. Don't add new code to them; fix the code instead, and remove an exception once
+its cause is fixed:
+
+- `SplashViewModel` has no UI input, so the `state`, `actions` and `onEvent` rules skip it
+  (`viewModelsWithoutUiInput`).
+- `server/auth/VerifyToken.kt` has an `operator fun invoke` but isn't in a `usecase` package, so the use case rules
+  don't cover it. It can't be tested yet: GitLive's `firebase-java-sdk`, which the server gets through `shared`, comes
+  before `firebase-admin` on the classpath with its own `FirebaseAuth`.
+
+When adding or changing a rule, break it once on purpose to see it fail, and don't repeat what ktlint or detekt check.
 
 ## Configuration And Secrets
 
@@ -427,7 +466,8 @@ client's `BASE_URL`, the local server's database, port and CORS hosts, and the a
   `serverMain`.
 - ✅ Add dependencies to `gradle/libs.versions.toml` and build configuration to `build-logic`.
 - ✅ Test new ViewModels and use cases, and reuse or extend the fakes and helpers in `test`.
-- ✅ Run the checks from Build And Validation that the change affects.
+- ✅ Run `./gradlew konsist:test` after changing Kotlin code, and the other checks from Build And Validation that the
+  change affects.
 - ✅ Update `README.md` and this file together.
 
 ### Don't
@@ -456,5 +496,6 @@ client's `BASE_URL`, the local server's database, port and CORS hosts, and the a
   ./gradlew shared:jvmTest                 # commonTest on the JVM
   ./gradlew shared:testAndroidHostTest     # commonTest and clientTest on the Android host
   ./gradlew server:test
+  ./gradlew konsist:test                   # architecture and naming rules for every module
   ./gradlew :build-logic:convention:test
   ```
