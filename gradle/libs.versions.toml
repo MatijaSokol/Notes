@@ -37,6 +37,7 @@ kotest = "6.2.7"
 turbine = "1.2.1"
 mokkery = "3.7.0"
 mockk = "1.14.13"
+konsist = "0.18.1"
 detektCompose = "0.4.28"
 koin = "4.2.2"
 arrow = "2.3.0.1"
@@ -100,6 +101,7 @@ junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.r
 kotest-assertions-core = { group = "io.kotest", name = "kotest-assertions-core", version.ref = "kotest" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
+konsist = { group = "com.lemonappdev", name = "konsist", version.ref = "konsist" }
 
 # iOS
 sqldelight-driver-native = { group = "app.cash.sqldelight", name = "native-driver", version.ref = "sqldelight" }
