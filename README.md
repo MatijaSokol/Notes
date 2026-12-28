@@ -434,6 +434,9 @@ the build.
 | `build_ios`       | macOS            | `./gradlew :shared:compileTestKotlinIosSimulatorArm64`, then `xcodebuild` for the simulator                    | –                         |
 | `unit_tests`      | Ubuntu           | `./gradlew androidApp:test shared:jvmTest shared:testAndroidHostTest server:test konsist:test :build-logic:convention:test` | `unit-test-reports`       |
 
+`build_ios` is skipped on pushes to `develop`, because GitHub often has no free macOS runner and cancels it. If that
+happens on a pull request, re-run the job before merging.
+
 The report artifacts are uploaded even when a job fails. Every Gradle job uses the shared JDK 21 and Gradle setup in
 [`.github/actions/setup-build`](.github/actions/setup-build/action.yml).
 
