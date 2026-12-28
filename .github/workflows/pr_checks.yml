@@ -70,6 +70,8 @@ jobs:
         run: ./gradlew :server:build --stacktrace
 
   build_ios:
+    # GitHub often has no free macOS runner and cancels this job, which fails the run. Pull requests still build iOS.
+    if: github.ref != 'refs/heads/develop'
     runs-on: macos-latest
     timeout-minutes: 30
     steps:

@@ -247,6 +247,8 @@ xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration 
   the arm64 simulator slice (the only simulator target Gradle configures), and needs no signing. Its build phase runs
   `:shared:embedAndSignAppleFrameworkForXcode`, so it checks both the Swift host app and the Kotlin framework. The
   `iosApp` scheme is shared (`iosApp/iosApp.xcodeproj/xcshareddata`) so CI can find it.
+- `build_ios` is skipped on pushes to `develop`. If it got no macOS runner on a pull request, re-run it before merging
+  (`gh run rerun --job <job-id>`).
 - The static-analysis and unit-test jobs in `pr_checks.yml` upload their reports as the `static-analysis-reports` (which
   includes the console log) and `unit-test-reports` artifacts on every run, including failed ones.
 - `assembleProdRelease` builds the signed production Android release and therefore needs `NOTES_STORE_PASSWORD` and
