@@ -9,8 +9,10 @@ import com.matijasokol.notes.ui.error.ErrorMapper
 import com.matijasokol.notes.ui.viewmodel.STOP_TIMEOUT_MILLIS
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.BUFFERED
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
@@ -23,12 +25,12 @@ import kotlinx.coroutines.launch
 class NoteListViewModel(
     private val authProvider: AuthProvider,
     private val notesRepository: NotesRepository,
-    private val uiMapper: NoteListUiMapper,
+    private val noteListUiMapper: NoteListUiMapper,
     private val errorMapper: ErrorMapper,
 ) : ViewModel() {
 
     private val _actions = Channel<NoteListAction>(capacity = BUFFERED)
-    val actions = _actions.receiveAsFlow()
+    val actions: Flow<NoteListAction> = _actions.receiveAsFlow()
 
     private val isLoading = MutableStateFlow(true)
     private val logoutInProgress = MutableStateFlow(false)
@@ -65,13 +67,13 @@ class NoteListViewModel(
         }
     }.onStart { emit(SyncStatus.SYNCING) }
 
-    val state = combine(
+    val state: StateFlow<NoteListState> = combine(
         userEmail,
         isLoading,
         logoutInProgress,
         syncStatus,
         notes,
-        uiMapper::toUiState,
+        noteListUiMapper::toUiState,
     ).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),

@@ -57,7 +57,7 @@ class AuthViewModelTest : MainDispatcherTest() {
             registerUser = RegisterUser(userRepository, authProvider, UUIDProviderFake()),
             authProvider = authProvider,
             errorMapper = ErrorMapper(dictionary),
-            uiMapper = AuthUiMapper(dictionary),
+            authUiMapper = AuthUiMapper(dictionary),
             dictionary = dictionary,
             notesRepository = notesRepository,
         )

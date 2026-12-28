@@ -121,7 +121,7 @@ class NoteDetailsViewModelTest : MainDispatcherTest() {
         text: String? = null,
     ) = NoteDetailsViewModel(
         destination = Destination.Details(title = title, noteId = noteId, text = text),
-        uiMapper = NoteDetailsUiMapper(dictionary),
+        noteDetailsUiMapper = NoteDetailsUiMapper(dictionary),
         notesRepository = notesRepository,
         uuidProvider = UUIDProviderFake(),
         errorMapper = ErrorMapper(dictionary),
