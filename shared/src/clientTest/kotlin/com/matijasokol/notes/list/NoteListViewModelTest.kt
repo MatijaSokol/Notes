@@ -64,7 +64,7 @@ class NoteListViewModelTest : MainDispatcherTest() {
         sut = NoteListViewModel(
             authProvider = authProvider,
             notesRepository = notesRepository,
-            uiMapper = NoteListUiMapper(dictionary),
+            noteListUiMapper = NoteListUiMapper(dictionary),
             errorMapper = ErrorMapper(dictionary),
         )
     }

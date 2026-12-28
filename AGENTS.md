@@ -95,15 +95,15 @@ The server (`server/src/main/kotlin/com/matijasokol/notes/server`) is organized 
 - `*Event` is a sealed type of user input. The UI sends events only through `fun onEvent(event: *Event)`, the
   ViewModel's only public function.
 - `*Action` is a sealed type of one-shot effects: navigation and messages. Send them through
-  `private val _actions = Channel<*Action>(Channel.BUFFERED)`, exposed as `val actions = _actions.receiveAsFlow()`.
-  Never keep one-shot effects in the state.
+  `private val _actions = Channel<*Action>(Channel.BUFFERED)`, exposed as
+  `val actions: Flow<*Action> = _actions.receiveAsFlow()`. Never keep one-shot effects in the state.
 - `*ViewModel` extends `androidx.lifecycle.ViewModel`. It keeps its inputs in private `MutableStateFlow`s, changed
-  with `update {}`, and exposes `val state` built with `combine(...)` and
+  with `update {}`, and exposes `val state: StateFlow<*State>` built with `combine(...)` and
   `stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), initialValue)`
   (`ui/viewmodel/StateTimeout.kt`). It handles events in `viewModelScope`.
-- `*UiMapper` builds the `*State` from the ViewModel's values (`combine(..., uiMapper::toUiState)`) and resolves texts
-  with `Dictionary.getString(Res.string.<name>.key)`, so the state holds ready-to-show strings. Error messages come
-  from `ErrorMapper.map(error)` and go out in an action, e.g. `NoteListAction.ShowMessage(message)`.
+- `*UiMapper` builds the `*State` from the ViewModel's values (`combine(..., noteListUiMapper::toUiState)`) and
+  resolves texts with `Dictionary.getString(Res.string.<name>.key)`, so the state holds ready-to-show strings. Error
+  messages come from `ErrorMapper.map(error)` and go out in an action, e.g. `NoteListAction.ShowMessage(message)`.
 - Add user-visible text to `shared/src/clientMain/composeResources/values/strings.xml` and read it through the
   injected `Dictionary`, never with Compose's `getString` or `stringResource` in a ViewModel or mapper, so tests can
   use `DictionaryFake`.
