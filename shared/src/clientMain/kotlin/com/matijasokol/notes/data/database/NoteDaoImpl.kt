@@ -3,6 +3,7 @@ package com.matijasokol.notes.data.database
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import arrow.core.Either
+import arrow.core.getOrElse
 import arrow.core.raise.either
 import arrow.core.right
 import com.matijasokol.notes.AppDispatchers
@@ -19,14 +20,8 @@ class NoteDaoImpl(
 ) : NoteDao {
 
     override suspend fun upsertNote(note: NoteEntity): Either<DatabaseError, Unit> {
-        val updateResult = updateNote(note)
-
-        (updateResult as? Either.Right)
-            ?.value
-            ?.takeIf { it > 0L }
-            ?.let { return Unit.right() }
-
-        return insertNote(note)
+        val updatedRows = updateNote(note).getOrElse { 0L }
+        return if (updatedRows > 0L) Unit.right() else insertNote(note)
     }
 
     private suspend fun insertNote(note: NoteEntity): Either<DatabaseError, Unit> =
@@ -42,7 +37,7 @@ class NoteDaoImpl(
             )
         }
 
-    private suspend fun updateNote(note: NoteEntity): Either<DatabaseError, Long?> =
+    private suspend fun updateNote(note: NoteEntity): Either<DatabaseError, Long> =
         databaseOperation(appDispatchers) {
             noteQueries.update(
                 id = note.id,
@@ -51,9 +46,7 @@ class NoteDaoImpl(
                 created_at = note.created_at,
                 waiting_for_upload = note.waiting_for_upload,
                 waiting_for_delete = note.waiting_for_delete,
-            )
-
-            noteQueries.changes().executeAsOneOrNull()
+            ).value
         }
 
     override suspend fun deleteNoteById(noteId: String): Either<DatabaseError, Unit> =
