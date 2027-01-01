@@ -40,7 +40,7 @@ mockk = "1.14.13"
 konsist = "0.18.1"
 detektCompose = "0.4.28"
 koin = "4.2.2"
-arrow = "2.3.0.1"
+arrow = "2.4.0"
 sqldelight = "2.4.1"
 firebaseGitLive = "2.8.0"
 
