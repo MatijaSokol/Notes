@@ -45,7 +45,7 @@ sqldelight = "2.4.1"
 firebaseGitLive = "2.8.0"
 
 # Server
-ktor = "3.6.2"
+ktor = "3.6.3"
 logback = "1.6.8"
 postgresql = "42.7.15"
 h2-version = "2.5.252"
